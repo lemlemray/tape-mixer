@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>テープ・ミキサー 試作v1</title>
+<title>テープ・ミキサー 試作v2</title>
 <style>
   :root{
     --bg:#17110b;
@@ -110,12 +110,24 @@
     display:block; text-align:center; background:var(--good); color:#14300a; font-weight:800;
     border-radius:14px; padding:16px; min-height:60px; text-decoration:none; margin:8px 0;
   }
+  canvas.workcanvas{
+    width:100%; height:auto; display:block; border-radius:12px;
+    border:2px solid var(--line); background:#0d0906; margin:10px 0;
+  }
+  textarea{
+    font:inherit; width:100%; padding:14px; border-radius:12px;
+    border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:180px;
+  }
+  select{
+    font:inherit; width:100%; padding:14px; border-radius:12px;
+    border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:56px;
+  }
   .hidden{display:none !important;}
 </style>
 </head>
 <body>
 <main>
-  <p><span class="version">テープ・ミキサー 試作v1</span></p>
+  <p><span class="version">テープ・ミキサー 試作v2</span></p>
   <h1>テープ・ミキサー</h1>
   <p class="rule">実物のカセットテープとスマホを、2台のデッキとして混ぜるアプリです。混ぜた音は、最後に実物のテープへ焼けます。</p>
   <p>デッキAは「実物のテープ側」、デッキBは「スマホ側」です。まず両方のデッキで音を出し、真ん中のフェーダーで混ぜてください。</p>
@@ -268,12 +280,63 @@
     <p class="note">目次はこの端末の中にだけ保存されます。テープの音そのものは保存されません。</p>
   </section>
 
+  <!-- 作品にする -->
+  <section class="card" aria-label="作品にする">
+    <h2>作品にする（YouTube用）</h2>
+    <p>最終作品は、YouTubeに上げられる「動画ファイル」にします。音に合わせて、カセットの絵（回るリール、作品タイトル、経過時間）が動く映像を付けます。動画の形式はMP4かWebMで、どちらもYouTubeにそのまま上げられます。</p>
+
+    <label class="lab" for="workTitle">作品タイトル</label>
+    <input type="text" id="workTitle" placeholder="例：雨の日のテープミックス">
+    <label class="lab" for="workTitleEn">英語のタイトル（あれば。なければ自動で付けます）</label>
+    <input type="text" id="workTitleEn" placeholder="例：Rainy Day Tape Mix">
+
+    <h3>最終音源を選ぶ</h3>
+    <div class="radios" role="radiogroup" aria-label="最終音源の選び方">
+      <label><input type="radio" name="finalSrc" value="mix" checked> ミックス録音（上の「ミックスを録る」で録った音）</label>
+      <label><input type="radio" name="finalSrc" value="mic"> テープから取り込み直した音（デッキAのマイク録音）</label>
+    </div>
+    <div id="micCaptureWrap" class="hidden">
+      <label class="lab" for="micCaptureSelect">取り込んだ音を選ぶ</label>
+      <select id="micCaptureSelect"></select>
+    </div>
+    <p class="status" id="finalStatus">まだ最終音源がありません。先に「ミックスを録る」で録音するか、デッキAで「マイクでテープを録る」でテープを取り込んでください。</p>
+
+    <h3>映像（サムネイルにもなります）</h3>
+    <canvas id="workCanvas" class="workcanvas" width="1280" height="720" aria-label="作品の映像。カセットの絵が表示されます"></canvas>
+    <button type="button" id="previewBtn" class="secondary">最終音源を再生して映像をためす</button>
+    <button type="button" id="thumbBtn" class="secondary">サムネイル画像を保存する（PNG・1280×720）</button>
+    <p class="status" id="thumbStatus"></p>
+
+    <h3>YouTube用動画を作る</h3>
+    <p>押すと、最終音源の長さだけ録画します（録画には音の長さと同じ時間がかかります）。録画中は音が流れ、リールが回ります。終わると動画ファイルを保存できます。</p>
+    <button type="button" id="makeVideoBtn">YouTube用動画を作る</button>
+    <button type="button" id="stopVideoBtn" class="danger" disabled>動画作りを止める（ここまでの長さで完成にします）</button>
+    <p class="status" id="videoStatus">まだ動画は作っていません。</p>
+    <p class="status" id="videoProgress"></p>
+    <a id="videoDownload" class="download hidden" href="#" download="tape-mix-video">動画ファイルを保存する</a>
+
+    <div id="workFallback" class="hidden">
+      <h3>この端末では動画を直接作れません</h3>
+      <p>かわりに、最終音源のファイルと、上のサムネイル画像を保存できます。その2つを渡してもらえれば、動画への組み立てはこちら（こいし）で引き受けます。</p>
+      <a id="finalAudioDownload" class="download hidden" href="#" download="tape-final-audio">最終音源を保存する</a>
+    </div>
+
+    <h3>YouTube用テキスト（タイトルと説明文）</h3>
+    <p>下のボタンで作ると、1行目がそのままYouTubeのタイトルになります（英語を併記します）。目次があれば説明文に入ります。文章は自由に直せます。</p>
+    <button type="button" id="ytGenBtn" class="secondary">YouTube用テキストを作る</button>
+    <label class="lab" for="ytText">タイトルと説明文</label>
+    <textarea id="ytText" rows="10" aria-label="YouTube用タイトルと説明文"></textarea>
+    <button type="button" id="ytCopyBtn">YouTube用テキストをコピーする</button>
+    <p class="status" id="ytStatus"></p>
+    <p class="note">このアプリがネットへ何かを送ることはありません。音とデータはこの端末の中だけです。動画ファイルは、自分の手でYouTubeに上げてください。</p>
+  </section>
+
   <div class="privacy">
     <p><strong>音とデータについて：</strong>このアプリの音は外のサーバーに送られません。マイクで録った音、混ぜた音、目次は、すべてこの端末の中だけで扱われます。</p>
     <p>画面を消すと音やタイマーが止まることがあります。使っている間は画面をつけたままにしてください。</p>
   </div>
 
-  <p class="note">テープ・ミキサー 試作v1（実物のプレーヤーでの確認はこれからです）</p>
+  <p class="note">テープ・ミキサー 試作v2（実物のプレーヤーでの確認はこれからです）</p>
 </main>
 
 <script id="core-logic">
@@ -338,6 +401,86 @@ var TapeCore = (function(){
     if (x < 0.5) return "デッキA寄り";
     return "デッキB寄り";
   }
+  // File base name from a work title: unsafe characters removed, fallback when empty.
+  function fileBase(title){
+    var s = String(title == null ? "" : title);
+    s = s.replace(/[\\\/:*?"<>|]/g, " ");
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/[. ]+$/, "");
+    if (!s) s = "無題のテープミックス";
+    if (s.length > 40) s = s.slice(0, 40);
+    return s;
+  }
+  function extForMime(mime){
+    if (!mime) return "webm";
+    if (mime.indexOf("mp4") >= 0) return "mp4";
+    if (mime.indexOf("webm") >= 0) return "webm";
+    if (mime.indexOf("ogg") >= 0) return "ogg";
+    if (mime.indexOf("wav") >= 0) return "wav";
+    return "webm";
+  }
+  function videoFileName(title, mime){
+    return fileBase(title) + "_テープミックス." + extForMime(mime);
+  }
+  function audioFileName(title, mime){
+    var e = extForMime(mime);
+    if (e === "mp4") e = "m4a";
+    return fileBase(title) + "_最終音源." + e;
+  }
+  function thumbFileName(title){
+    return fileBase(title) + "_サムネイル.png";
+  }
+  var VIDEO_MIMES = [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+  // First supported video mime (mp4 preferred), or "" when none is supported.
+  function pickVideoMime(isSupported){
+    if (typeof isSupported !== "function") return "";
+    for (var i = 0; i < VIDEO_MIMES.length; i++){
+      var ok = false;
+      try { ok = !!isSupported(VIDEO_MIMES[i]); } catch(e){ ok = false; }
+      if (ok) return VIDEO_MIMES[i];
+    }
+    return "";
+  }
+  // Tape pack radii (fractions) as the tape moves from the left reel to the right.
+  function tapeRadii(p){
+    p = clamp(p, 0, 1);
+    return [0.92 - 0.40 * p, 0.52 + 0.40 * p];
+  }
+  // Reel rotation angle for an elapsed time (one turn per 1.6 seconds).
+  function reelAngle(sec){
+    var a = (Math.max(0, sec) / 1.6) * Math.PI * 2;
+    return a % (Math.PI * 2);
+  }
+  // Copy-ready YouTube title line (Japanese + English) + description + index + hashtags.
+  function buildYouTubeText(title, titleEn, index){
+    var t = String(title == null ? "" : title).trim();
+    if (!t) t = "無題のテープミックス";
+    var en = String(titleEn == null ? "" : titleEn).trim();
+    if (!en) en = "Cassette Tape Mix";
+    var lines = [];
+    lines.push(t + "（" + en + "）");
+    lines.push("");
+    lines.push("実物のカセットテープと、アプリ「テープ・ミキサー」で作ったミックスです。");
+    lines.push("一度テープにダビングして、本物のテープのノイズや音程の揺れをつけました。");
+    var list = Array.isArray(index) ? index : [];
+    if (list.length){
+      lines.push("");
+      lines.push("目次：");
+      for (var i = 0; i < list.length; i++){
+        var memo = String(list[i].memo == null ? "" : list[i].memo).trim();
+        lines.push(formatTime(list[i].t) + " " + (memo || "（メモなし）"));
+      }
+    }
+    lines.push("");
+    lines.push("#カセットテープ #テープミックス #ローファイ #CassetteTape #TapeMix");
+    return lines.join("\n");
+  }
   return {
     clamp: clamp,
     crossfadeGains: crossfadeGains,
@@ -348,7 +491,16 @@ var TapeCore = (function(){
     driveAmount: driveAmount,
     tapeStopRate: tapeStopRate,
     formatTime: formatTime,
-    crossLabel: crossLabel
+    crossLabel: crossLabel,
+    fileBase: fileBase,
+    extForMime: extForMime,
+    videoFileName: videoFileName,
+    audioFileName: audioFileName,
+    thumbFileName: thumbFileName,
+    pickVideoMime: pickVideoMime,
+    tapeRadii: tapeRadii,
+    reelAngle: reelAngle,
+    buildYouTubeText: buildYouTubeText
   };
 })();
 if (typeof module !== "undefined" && module.exports){ module.exports = TapeCore; }
@@ -686,6 +838,7 @@ el("micBtnA").addEventListener("click", function(){
     micRecorder.onstop = function(){
       if (micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
       var blob = new Blob(micChunks, { type: micRecorder.mimeType || "audio/mp4" });
+      if (typeof registerTapeCapture === "function") registerTapeCapture(blob, blob.type);
       if (!ensureCtx()) return;
       blob.arrayBuffer().then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(buf){
         stopDeckNow("A"); setPlayUI("A");
@@ -730,6 +883,7 @@ el("recMixBtn").addEventListener("click", function(){
   mixRecorder.onstop = function(){
     var type = mixRecorder.mimeType || "audio/webm";
     var blob = new Blob(mixChunks, { type: type });
+    if (typeof registerMixRecording === "function") registerMixRecording(blob, type);
     if (lastMixUrl) URL.revokeObjectURL(lastMixUrl);
     lastMixUrl = URL.createObjectURL(blob);
     var ext = type.indexOf("mp4") >= 0 ? "m4a" : (type.indexOf("ogg") >= 0 ? "ogg" : "webm");
@@ -840,6 +994,438 @@ el("clearIndexBtn").addEventListener("click", function(){
   saveIndex([]); renderIndex();
 });
 renderTimer(); renderIndex(); applyAge();
+</script>
+
+<script>
+"use strict";
+/* ---------- 作品にする (YouTube) ---------- */
+var storedMixBlob = null, storedMixType = "";
+var tapeCaptures = []; // {blob, type}
+var finalBuffer = null, finalDuration = 0, finalLoadedKey = "";
+var workElapsed = 0;
+var lastFinalAudioUrl = null;
+
+function registerMixRecording(blob, type){
+  storedMixBlob = blob;
+  storedMixType = type || (blob && blob.type) || "";
+  refreshFinalUI();
+}
+function registerTapeCapture(blob, type){
+  tapeCaptures.push({ blob: blob, type: type || (blob && blob.type) || "" });
+  rebuildCaptureSelect();
+  refreshFinalUI();
+}
+function rebuildCaptureSelect(){
+  var sel = el("micCaptureSelect");
+  sel.innerHTML = "";
+  tapeCaptures.forEach(function(cap, i){
+    var opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = "取り込み " + (i + 1) + " 件目";
+    sel.appendChild(opt);
+  });
+  if (tapeCaptures.length) sel.value = String(tapeCaptures.length - 1);
+}
+function finalSelection(){
+  var list = document.querySelectorAll("input[name='finalSrc']");
+  for (var i = 0; i < list.length; i++){ if (list[i].checked) return list[i].value; }
+  return "mix";
+}
+function selectedFinalBlob(){
+  if (finalSelection() === "mic"){
+    var idx = parseInt(el("micCaptureSelect").value || "0", 10);
+    if (isNaN(idx)) idx = tapeCaptures.length - 1;
+    var cap = tapeCaptures[idx] || tapeCaptures[tapeCaptures.length - 1];
+    return cap ? { blob: cap.blob, type: cap.type, key: "mic" + tapeCaptures.indexOf(cap) } : null;
+  }
+  if (storedMixBlob) return { blob: storedMixBlob, type: storedMixType, key: "mix" };
+  return null;
+}
+function refreshFinalUI(){
+  var hasMix = !!storedMixBlob, hasMic = tapeCaptures.length > 0;
+  el("micCaptureWrap").classList.toggle("hidden", finalSelection() !== "mic");
+  var sel = selectedFinalBlob();
+  if (!hasMix && !hasMic){
+    el("finalStatus").textContent = "まだ最終音源がありません。先に「ミックスを録る」で録音するか、デッキAで「マイクでテープを録る」でテープを取り込んでください。";
+  } else if (!sel){
+    el("finalStatus").textContent = finalSelection() === "mic"
+      ? "テープの取り込み音がまだありません。デッキAで「マイクでテープを録る」で取り込んでください。"
+      : "ミックス録音がまだありません。上の「ミックスを録る」で録音してください。";
+  } else if (finalLoadedKey !== sel.key){
+    el("finalStatus").textContent = "最終音源が選ばれました。読み込んでいます…";
+    loadFinalBuffer();
+  }
+  updateFallbackAudio();
+}
+function loadFinalBuffer(){
+  var sel = selectedFinalBlob();
+  if (!sel) return Promise.resolve(false);
+  if (!ensureCtx()) return Promise.resolve(false);
+  var key = sel.key;
+  return sel.blob.arrayBuffer().then(function(ab){
+    return ctx.decodeAudioData(ab);
+  }).then(function(buf){
+    finalBuffer = buf; finalDuration = buf.duration; finalLoadedKey = key; workElapsed = 0;
+    el("finalStatus").innerHTML = "<strong>最終音源の準備ができました。</strong>長さは " + C.formatTime(finalDuration) + " です。";
+    drawWorkFrame(0);
+    return true;
+  }).catch(function(){
+    el("finalStatus").textContent = "最終音源を読み込めませんでした。録り直してから試してください。";
+    return false;
+  });
+}
+function updateFallbackAudio(){
+  var sel = selectedFinalBlob();
+  var a = el("finalAudioDownload");
+  if (sel && sel.blob){
+    if (lastFinalAudioUrl) URL.revokeObjectURL(lastFinalAudioUrl);
+    lastFinalAudioUrl = URL.createObjectURL(sel.blob);
+    a.href = lastFinalAudioUrl;
+    a.setAttribute("download", C.audioFileName(el("workTitle").value, sel.type));
+    a.classList.remove("hidden");
+  }
+}
+
+/* ----- Canvas visual (also used for the thumbnail) ----- */
+var workCanvas = el("workCanvas");
+var wctx = null;
+try { wctx = workCanvas.getContext ? workCanvas.getContext("2d") : null; } catch(e){ wctx = null; }
+
+function rrPath(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+  c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+  c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+  c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r);
+  c.closePath();
+}
+function fitText(c, text, maxWidth){
+  var s = String(text);
+  if (c.measureText(s).width <= maxWidth) return s;
+  while (s.length > 1 && c.measureText(s + "…").width > maxWidth) s = s.slice(0, -1);
+  return s + "…";
+}
+function drawReel(c, cx, cy, packR, ang){
+  c.save();
+  c.beginPath(); c.arc(cx, cy, packR, 0, Math.PI * 2);
+  c.fillStyle = "#17100a"; c.fill();
+  c.lineWidth = 3; c.strokeStyle = "#4a3823"; c.stroke();
+  c.beginPath(); c.arc(cx, cy, 27, 0, Math.PI * 2);
+  c.fillStyle = "#fdf3dd"; c.fill();
+  c.strokeStyle = "#241a10"; c.lineWidth = 8;
+  for (var i = 0; i < 6; i++){
+    var a = ang + (i * Math.PI / 3);
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6);
+    c.lineTo(cx + Math.cos(a) * 25, cy + Math.sin(a) * 25);
+    c.stroke();
+  }
+  c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2);
+  c.fillStyle = "#241a10"; c.fill();
+  c.restore();
+}
+function drawWorkFrame(elapsed){
+  if (!wctx) return;
+  var W = 1280, H = 720;
+  var title = el("workTitle").value.trim() || "テープ・ミキサー";
+  var dur = finalDuration || 0;
+  var p = dur > 0 ? Math.min(Math.max(elapsed / dur, 0), 1) : 0;
+  var reduce = document.body.classList.contains("reduce-motion");
+  var ang = reduce ? 0 : C.reelAngle(elapsed);
+  var radii = C.tapeRadii(p);
+  var c = wctx;
+
+  var grad = c.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#2e2011"); grad.addColorStop(1, "#17110b");
+  c.fillStyle = grad; c.fillRect(0, 0, W, H);
+
+  c.fillStyle = "#e8d5ae";
+  c.font = "700 30px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic";
+  c.fillText("テープ・ミキサー", 60, 62);
+  c.textAlign = "right";
+  c.fillText("SIDE A", 1220, 62);
+  c.textAlign = "left";
+
+  // Cassette body
+  rrPath(c, 170, 120, 940, 440, 28);
+  c.fillStyle = "#f3e5c3"; c.fill();
+  c.lineWidth = 6; c.strokeStyle = "#6b543a"; c.stroke();
+  // Screws
+  [[196, 146], [1084, 146], [196, 534], [1084, 534]].forEach(function(pt){
+    c.beginPath(); c.arc(pt[0], pt[1], 9, 0, Math.PI * 2);
+    c.fillStyle = "#8a7350"; c.fill();
+  });
+  // Label band with the work title
+  rrPath(c, 205, 150, 870, 104, 14);
+  c.fillStyle = "#ffcf87"; c.fill();
+  c.lineWidth = 3; c.strokeStyle = "#b3803a"; c.stroke();
+  c.fillStyle = "#241a10"; c.textAlign = "center";
+  c.font = "800 44px sans-serif";
+  c.fillText(fitText(c, title, 820), 640, 202);
+  c.font = "700 24px sans-serif"; c.fillStyle = "#6b543a";
+  c.fillText("TAPE MIX ・ テープ・ミキサーで制作", 640, 238);
+  // Window
+  rrPath(c, 300, 286, 680, 190, 16);
+  c.fillStyle = "#241a10"; c.fill();
+  c.lineWidth = 4; c.strokeStyle = "#6b543a"; c.stroke();
+  // Tape path along the bottom of the window
+  c.strokeStyle = "#0d0906"; c.lineWidth = 7;
+  c.beginPath(); c.moveTo(330, 452); c.lineTo(950, 452); c.stroke();
+  drawReel(c, 465, 381, Math.max(34, radii[0] * 76), ang);
+  drawReel(c, 815, 381, Math.max(34, radii[1] * 76), ang);
+  // Bottom trapezoid hint
+  rrPath(c, 430, 492, 420, 52, 10);
+  c.fillStyle = "#e6d3a3"; c.fill();
+  c.lineWidth = 3; c.strokeStyle = "#b3803a"; c.stroke();
+
+  // Progress bar
+  c.fillStyle = "#4a3823"; c.fillRect(170, 596, 940, 18);
+  if (p > 0){ c.fillStyle = "#ffb347"; c.fillRect(170, 596, Math.round(940 * p), 18); }
+  // Elapsed / total
+  c.fillStyle = "#fdf3dd"; c.textAlign = "left";
+  c.font = "800 52px 'Courier New', monospace";
+  c.fillText(C.formatTime(elapsed), 170, 676);
+  c.textAlign = "right"; c.fillStyle = "#e8d5ae";
+  c.fillText("/ " + C.formatTime(dur), 1110, 676);
+  c.textAlign = "left";
+  if (!dur){
+    c.font = "400 25px sans-serif"; c.fillStyle = "#e8d5ae"; c.textAlign = "center";
+    c.fillText("最終音源を選ぶと、長さと進み具合がここに出ます", 640, 706);
+    c.textAlign = "left";
+  }
+}
+
+/* ----- Preview playback ----- */
+var previewSource = null, previewStart = 0, previewRAF = 0, previewPlaying = false;
+function stopPreview(){
+  if (previewSource){ try { previewSource.stop(); } catch(e){} try { previewSource.disconnect(); } catch(e){} previewSource = null; }
+  previewPlaying = false;
+  if (previewRAF && typeof cancelAnimationFrame === "function") cancelAnimationFrame(previewRAF);
+  previewRAF = 0;
+  el("previewBtn").textContent = "最終音源を再生して映像をためす";
+}
+function previewTick(){
+  if (!previewPlaying || !ctx) return;
+  workElapsed = Math.min(Math.max(ctx.currentTime - previewStart, 0), finalDuration);
+  drawWorkFrame(workElapsed);
+  if (typeof requestAnimationFrame === "function") previewRAF = requestAnimationFrame(previewTick);
+}
+el("previewBtn").addEventListener("click", function(){
+  if (previewPlaying){ stopPreview(); drawWorkFrame(workElapsed); return; }
+  var ready = finalBuffer ? Promise.resolve(true) : loadFinalBuffer();
+  ready.then(function(okd){
+    if (!okd || !finalBuffer || !ctx) return;
+    stopPreview();
+    var src = ctx.createBufferSource();
+    src.buffer = finalBuffer;
+    src.connect(masterGain);
+    src.onended = function(){
+      if (previewSource === src){ stopPreview(); workElapsed = 0; drawWorkFrame(0); }
+    };
+    previewSource = src; previewStart = ctx.currentTime; previewPlaying = true;
+    el("previewBtn").textContent = "再生を止める";
+    src.start();
+    previewTick();
+  });
+});
+
+/* ----- Thumbnail ----- */
+function triggerDownload(url, name){
+  var a = document.createElement("a");
+  a.href = url;
+  a.setAttribute("download", name);
+  if (typeof a.click === "function"){
+    document.body.appendChild(a);
+    a.click();
+  }
+}
+el("thumbBtn").addEventListener("click", function(){
+  if (!wctx){
+    el("thumbStatus").textContent = "この端末ではサムネイル画像を作れませんでした。";
+    return;
+  }
+  drawWorkFrame((previewPlaying || vidRecording) ? workElapsed : 0);
+  var name = C.thumbFileName(el("workTitle").value);
+  if (typeof workCanvas.toBlob === "function"){
+    workCanvas.toBlob(function(blob){
+      if (!blob){ el("thumbStatus").textContent = "サムネイルを作れませんでした。もう一度試してください。"; return; }
+      triggerDownload(URL.createObjectURL(blob), name);
+      el("thumbStatus").innerHTML = "<strong>サムネイルを保存しました。</strong>ファイル名：" + name;
+    }, "image/png");
+  } else if (typeof workCanvas.toDataURL === "function"){
+    triggerDownload(workCanvas.toDataURL("image/png"), name);
+    el("thumbStatus").innerHTML = "<strong>サムネイルを保存しました。</strong>ファイル名：" + name;
+  } else {
+    el("thumbStatus").textContent = "この端末ではサムネイル画像を作れませんでした。";
+  }
+});
+
+/* ----- Video recording ----- */
+var vidRecorder = null, vidChunks = [], vidSource = null, vidDest = null;
+var vidStart = 0, vidRAF = 0, vidRecording = false, vidUserStopped = false, vidMime = "";
+var lastVideoUrl = null;
+
+function videoSupported(){
+  if (!workCanvas || typeof workCanvas.captureStream !== "function") return false;
+  if (typeof MediaRecorder === "undefined") return false;
+  return !!C.pickVideoMime(function(t){
+    try { return MediaRecorder.isTypeSupported(t); } catch(e){ return false; }
+  });
+}
+function showFallback(reason){
+  el("workFallback").classList.remove("hidden");
+  if (reason) el("videoStatus").textContent = reason;
+  updateFallbackAudio();
+}
+el("makeVideoBtn").addEventListener("click", function(){
+  if (vidRecording) return;
+  var ready = finalBuffer ? Promise.resolve(true) : loadFinalBuffer();
+  ready.then(function(okd){
+    if (!okd || !finalBuffer){
+      el("videoStatus").textContent = "最終音源がまだありません。上の「最終音源を選ぶ」から用意してください。";
+      return;
+    }
+    if (!videoSupported()){
+      showFallback("この端末では動画を直接作れませんでした。下の方法で最終音源とサムネイル画像を保存してください。動画への組み立てはこちら（こいし）で引き受けます。");
+      return;
+    }
+    startVideoRecording();
+  });
+});
+function startVideoRecording(){
+  stopPreview();
+  vidMime = C.pickVideoMime(function(t){
+    try { return MediaRecorder.isTypeSupported(t); } catch(e){ return false; }
+  });
+  var canvasStream = null;
+  try { canvasStream = workCanvas.captureStream(30); } catch(e){ canvasStream = null; }
+  if (!canvasStream){
+    showFallback("この端末では映像を取り込めませんでした。下の方法で最終音源とサムネイル画像を保存してください。動画への組み立てはこちら（こいし）で引き受けます。");
+    return;
+  }
+  vidDest = ctx.createMediaStreamDestination();
+  var src = ctx.createBufferSource();
+  src.buffer = finalBuffer;
+  src.connect(masterGain);
+  src.connect(vidDest);
+  var tracks = [];
+  canvasStream.getVideoTracks().forEach(function(t){ tracks.push(t); });
+  vidDest.stream.getAudioTracks().forEach(function(t){ tracks.push(t); });
+  var combined = new MediaStream(tracks);
+  try { vidRecorder = new MediaRecorder(combined, { mimeType: vidMime }); }
+  catch(e){
+    try { vidRecorder = new MediaRecorder(combined); }
+    catch(e2){
+      showFallback("この端末では動画の録画をはじめられませんでした。下の方法で最終音源とサムネイル画像を保存してください。動画への組み立てはこちら（こいし）で引き受けます。");
+      return;
+    }
+  }
+  vidChunks = [];
+  vidRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) vidChunks.push(ev.data); };
+  vidRecorder.onstop = finishVideo;
+  vidSource = src; vidUserStopped = false; vidRecording = true;
+  src.onended = function(){
+    if (vidRecorder && vidRecorder.state === "recording") vidRecorder.stop();
+  };
+  el("makeVideoBtn").disabled = true;
+  el("stopVideoBtn").disabled = false;
+  el("previewBtn").disabled = true;
+  el("videoDownload").classList.add("hidden");
+  el("videoStatus").innerHTML = "<strong>動画を録画中です。</strong>音が終わるまで、この画面のまま待ってください。";
+  vidStart = ctx.currentTime;
+  src.start();
+  try { vidRecorder.start(200); } catch(e){ vidRecorder.start(); }
+  videoTick();
+}
+function videoTick(){
+  if (!vidRecording || !ctx) return;
+  var e = Math.min(Math.max(ctx.currentTime - vidStart, 0), finalDuration);
+  workElapsed = e;
+  drawWorkFrame(e);
+  el("videoProgress").textContent = "録画中：" + C.formatTime(e) + " / " + C.formatTime(finalDuration) +
+    "（" + (finalDuration ? Math.round((e / finalDuration) * 100) : 0) + "%）";
+  if (typeof requestAnimationFrame === "function") vidRAF = requestAnimationFrame(videoTick);
+}
+function finishVideo(){
+  vidRecording = false;
+  if (vidRAF && typeof cancelAnimationFrame === "function") cancelAnimationFrame(vidRAF);
+  vidRAF = 0;
+  el("makeVideoBtn").disabled = false;
+  el("stopVideoBtn").disabled = true;
+  el("previewBtn").disabled = false;
+  var type = (vidRecorder && vidRecorder.mimeType) || vidMime || "video/webm";
+  var blob = new Blob(vidChunks, { type: type });
+  if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
+  lastVideoUrl = URL.createObjectURL(blob);
+  var ext = C.extForMime(type);
+  var dl = el("videoDownload");
+  dl.href = lastVideoUrl;
+  dl.setAttribute("download", C.videoFileName(el("workTitle").value, type));
+  dl.textContent = "動画ファイルを保存する（" + ext.toUpperCase() + "形式・" + C.videoFileName(el("workTitle").value, type) + "）";
+  dl.classList.remove("hidden");
+  el("videoProgress").textContent = "";
+  el("videoStatus").innerHTML = "<strong>動画ができました。</strong>形式は " + ext.toUpperCase() +
+    " で、YouTubeにそのまま上げられます。" +
+    (vidUserStopped ? "途中で止めたので、録画した長さまでの動画です。" : "");
+  drawWorkFrame(0);
+}
+el("stopVideoBtn").addEventListener("click", function(){
+  if (!vidRecording) return;
+  vidUserStopped = true;
+  el("videoStatus").textContent = "止めています。動画を仕上げています…";
+  if (vidSource){ try { vidSource.stop(); } catch(e){} }
+});
+
+/* ----- YouTube text ----- */
+el("ytGenBtn").addEventListener("click", function(){
+  el("ytText").value = C.buildYouTubeText(el("workTitle").value, el("workTitleEn").value, loadIndex());
+  el("ytStatus").textContent = "作りました。1行目がYouTubeのタイトルです。";
+});
+el("ytCopyBtn").addEventListener("click", function(){
+  var text = el("ytText").value;
+  if (!text){
+    el("ytStatus").textContent = "先に「YouTube用テキストを作る」を押してください。";
+    return;
+  }
+  function copied(){ el("ytStatus").innerHTML = "<strong>コピーしました。</strong>YouTubeの投稿画面に貼れます。"; }
+  function fallbackCopy(){
+    var ta = el("ytText");
+    if (typeof ta.select === "function") ta.select();
+    var done = false;
+    try { done = !!(document.execCommand && document.execCommand("copy")); } catch(e){ done = false; }
+    el("ytStatus").textContent = done ? "コピーしました。YouTubeの投稿画面に貼れます。" :
+      "コピーできませんでした。文章を長押ししてコピーしてください。";
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+    navigator.clipboard.writeText(text).then(copied).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+});
+el("workTitle").addEventListener("input", function(){
+  if (!previewPlaying && !vidRecording) drawWorkFrame(0);
+  updateFallbackAudio();
+});
+
+/* ----- Final source selection wiring ----- */
+document.querySelectorAll("input[name='finalSrc']").forEach(function(r){
+  r.addEventListener("change", function(){
+    if (!this.checked) return;
+    finalBuffer = null; finalLoadedKey = "";
+    refreshFinalUI();
+  });
+});
+el("micCaptureSelect").addEventListener("change", function(){
+  finalBuffer = null; finalLoadedKey = "";
+  refreshFinalUI();
+});
+
+/* ----- Init ----- */
+rebuildCaptureSelect();
+refreshFinalUI();
+drawWorkFrame(0);
+if (!videoSupported()) showFallback();
 </script>
 </body>
 </html>
