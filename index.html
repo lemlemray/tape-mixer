@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>テープ・ミキサー 試作v1</title>
+<style>
+  :root{
+    --bg:#17110b;
+    --card:#241a10;
+    --card2:#2e2113;
+    --ink:#fdf3dd;
+    --muted:#e8d5ae;
+    --accent:#ffb347;
+    --accent2:#ff8c42;
+    --line:#6b543a;
+    --good:#9fe870;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    font-size:19px; line-height:1.65;
+  }
+  main{max-width:720px; margin:0 auto; padding:16px 14px 48px;}
+  h1{font-size:30px; line-height:1.3; margin:8px 0 4px;}
+  h2{font-size:24px; margin:0 0 8px; line-height:1.35;}
+  h3{font-size:20px; margin:14px 0 6px;}
+  p{margin:8px 0;}
+  .version{
+    display:inline-block; background:var(--accent); color:#241a10;
+    font-weight:700; padding:4px 14px; border-radius:999px; font-size:18px;
+  }
+  .rule{
+    background:var(--card2); border:2px solid var(--accent2); border-radius:14px;
+    padding:14px 16px; margin:14px 0; font-size:20px; font-weight:700;
+  }
+  .card{
+    background:var(--card); border:2px solid var(--line); border-radius:16px;
+    padding:18px 16px; margin:18px 0;
+  }
+  .deckname{font-size:26px; font-weight:800;}
+  .decksub{color:var(--muted); font-size:17px;}
+  .reelwrap{display:flex; align-items:center; gap:16px; margin:12px 0;}
+  .reel{
+    width:104px; height:104px; flex:0 0 auto; border-radius:50%;
+    border:7px solid var(--ink);
+    background:repeating-conic-gradient(var(--ink) 0deg 14deg, #4a3823 14deg 30deg);
+    box-shadow:inset 0 0 0 10px #241a10;
+    animation:spin 1.6s linear infinite; animation-play-state:paused;
+  }
+  .reel.spinning{animation-play-state:running;}
+  body.reduce-motion .reel{animation:none !important;}
+  @keyframes spin{from{transform:rotate(0deg);} to{transform:rotate(360deg);}}
+  .reelhub{
+    width:104px; height:104px; display:flex; align-items:center; justify-content:center;
+  }
+  .status{font-size:18px; color:var(--muted); min-height:1.6em;}
+  .status strong{color:var(--good);}
+  button{
+    font:inherit; font-weight:700; color:#241a10; background:var(--accent);
+    border:none; border-radius:14px; padding:16px 20px; min-height:60px;
+    width:100%; cursor:pointer; margin:8px 0;
+  }
+  button.secondary{background:var(--ink); color:#241a10;}
+  button.danger{background:#ff9d8a;}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  button:active{transform:scale(.99);}
+  label.lab{display:block; font-weight:700; margin:16px 0 4px;}
+  input[type="range"]{width:100%; height:52px; accent-color:var(--accent2); margin:2px 0;}
+  input[type="range"].big{height:72px;}
+  input[type="text"]{
+    font:inherit; width:100%; padding:14px; border-radius:12px;
+    border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:56px;
+  }
+  input[type="file"]{font:inherit; width:100%; padding:12px 0; color:var(--ink);}
+  .radios{display:flex; flex-direction:column; gap:10px; margin:10px 0;}
+  .radios label{
+    display:flex; align-items:center; gap:12px; background:var(--card2);
+    border:2px solid var(--line); border-radius:12px; padding:14px; font-weight:700;
+    min-height:60px; cursor:pointer;
+  }
+  .radios input[type="radio"]{width:28px; height:28px; accent-color:var(--accent2); flex:0 0 auto;}
+  .ends{display:flex; justify-content:space-between; color:var(--muted); font-size:16px; margin-top:-6px;}
+  .bigtime{font-size:52px; font-weight:800; letter-spacing:.04em; text-align:center; margin:6px 0;}
+  .count{font-size:76px; font-weight:900; text-align:center; min-height:1.25em; color:var(--accent);}
+  ol.steps{margin:8px 0 8px 1.2em; padding:0;}
+  ol.steps li{margin:10px 0;}
+  .note{color:var(--muted); font-size:17px;}
+  .privacy{
+    border:2px dashed var(--line); border-radius:14px; padding:12px 16px; margin:18px 0;
+    color:var(--muted);
+  }
+  .toggleline{
+    display:flex; align-items:center; gap:12px; background:var(--card);
+    border:2px solid var(--line); border-radius:12px; padding:14px; font-weight:700; cursor:pointer;
+  }
+  .toggleline input{width:28px; height:28px; accent-color:var(--accent2);}
+  ul.indexlist{list-style:none; margin:10px 0; padding:0;}
+  ul.indexlist li{
+    display:flex; align-items:center; gap:10px; background:var(--card2);
+    border:2px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0;
+  }
+  ul.indexlist .t{font-weight:800; white-space:nowrap;}
+  ul.indexlist .m{flex:1; word-break:break-all;}
+  ul.indexlist button{width:auto; min-height:48px; padding:8px 14px; margin:0;}
+  audio{width:100%; margin:8px 0;}
+  a.download{
+    display:block; text-align:center; background:var(--good); color:#14300a; font-weight:800;
+    border-radius:14px; padding:16px; min-height:60px; text-decoration:none; margin:8px 0;
+  }
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<main>
+  <p><span class="version">テープ・ミキサー 試作v1</span></p>
+  <h1>テープ・ミキサー</h1>
+  <p class="rule">実物のカセットテープとスマホを、2台のデッキとして混ぜるアプリです。混ぜた音は、最後に実物のテープへ焼けます。</p>
+  <p>デッキAは「実物のテープ側」、デッキBは「スマホ側」です。まず両方のデッキで音を出し、真ん中のフェーダーで混ぜてください。</p>
+
+  <label class="toggleline">
+    <input type="checkbox" id="reduceMotion">
+    動きを減らす（リールの回転を止める）
+  </label>
+
+  <!-- デッキA -->
+  <section class="card" aria-label="デッキA 実物のテープ側">
+    <div class="deckname">デッキA：実物のテープ側</div>
+    <p class="decksub">本物のテープの音をここに入れます。プレーヤーのスピーカーでテープを流し、下の「マイクでテープを録る」で拾うのが基本です。</p>
+
+    <h3>音のもとを選ぶ</h3>
+    <div class="radios" role="radiogroup" aria-label="デッキAの音のもと">
+      <label><input type="radio" name="srcA" value="mic"> マイクでテープを録る（本物のテープ）</label>
+      <label><input type="radio" name="srcA" value="demo" checked> お試しループ（和音とメロディ）</label>
+      <label><input type="radio" name="srcA" value="file"> 自分の音ファイル</label>
+    </div>
+
+    <div id="micAreaA">
+      <button type="button" id="micBtnA" class="secondary">マイク録音をはじめる</button>
+      <p class="status" id="micStatusA">まだ録っていません。プレーヤーでテープを流してから押してください。</p>
+    </div>
+
+    <div id="fileAreaA" class="hidden">
+      <label class="lab" for="fileA">音ファイルを選ぶ</label>
+      <input type="file" id="fileA" accept="audio/*">
+    </div>
+
+    <p class="status" id="srcStatusA">音のもと：お試しループ</p>
+
+    <div class="reelwrap">
+      <div class="reel" id="reelA" aria-hidden="true"></div>
+      <div>
+        <div style="font-weight:800;">いまの状態</div>
+        <div class="status" id="playStatusA">止まっています</div>
+      </div>
+    </div>
+
+    <button type="button" id="playA">デッキAを再生する</button>
+
+    <label class="lab" for="speedA">速さ（遅くすると音も低くなります）<span id="speedAVal">1.00倍</span></label>
+    <input type="range" id="speedA" min="0.5" max="1.5" step="0.01" value="1">
+    <div class="ends"><span>遅い 0.5倍</span><span>速い 1.5倍</span></div>
+
+    <label class="lab" for="volA">デッキAの音量</label>
+    <input type="range" id="volA" min="0" max="100" step="1" value="80">
+    <div class="ends"><span>小さい</span><span>大きい</span></div>
+  </section>
+
+  <!-- デッキB -->
+  <section class="card" aria-label="デッキB スマホ側">
+    <div class="deckname">デッキB：スマホ側</div>
+    <p class="decksub">スマホの中の音です。お試しループはドラムとベースです。自分の曲のファイルを入れても混ぜられます。</p>
+
+    <h3>音のもとを選ぶ</h3>
+    <div class="radios" role="radiogroup" aria-label="デッキBの音のもと">
+      <label><input type="radio" name="srcB" value="demo" checked> お試しループ（ドラムとベース）</label>
+      <label><input type="radio" name="srcB" value="file"> 自分の音ファイル</label>
+    </div>
+
+    <div id="fileAreaB" class="hidden">
+      <label class="lab" for="fileB">音ファイルを選ぶ</label>
+      <input type="file" id="fileB" accept="audio/*">
+    </div>
+
+    <p class="status" id="srcStatusB">音のもと：お試しループ</p>
+
+    <div class="reelwrap">
+      <div class="reel" id="reelB" aria-hidden="true"></div>
+      <div>
+        <div style="font-weight:800;">いまの状態</div>
+        <div class="status" id="playStatusB">止まっています</div>
+      </div>
+    </div>
+
+    <button type="button" id="playB">デッキBを再生する</button>
+
+    <label class="lab" for="speedB">速さ（遅くすると音も低くなります）<span id="speedBVal">1.00倍</span></label>
+    <input type="range" id="speedB" min="0.5" max="1.5" step="0.01" value="1">
+    <div class="ends"><span>遅い 0.5倍</span><span>速い 1.5倍</span></div>
+
+    <label class="lab" for="volB">デッキBの音量</label>
+    <input type="range" id="volB" min="0" max="100" step="1" value="80">
+    <div class="ends"><span>小さい</span><span>大きい</span></div>
+  </section>
+
+  <!-- クロスフェーダー -->
+  <section class="card" aria-label="クロスフェーダー">
+    <h2>混ぜる（クロスフェーダー）</h2>
+    <p>左へ寄せるとデッキA、右へ寄せるとデッキBが大きくなります。真ん中では両方が同じ大きさです。</p>
+    <label class="lab" for="cross">フェーダー <span id="crossVal">真ん中（両方同じ）</span></label>
+    <input type="range" id="cross" class="big" min="0" max="100" step="1" value="50" aria-label="クロスフェーダー。左がデッキA、右がデッキB">
+    <div class="ends"><span>デッキAだけ</span><span>デッキBだけ</span></div>
+  </section>
+
+  <!-- テープの古さ -->
+  <section class="card" aria-label="テープの古さ">
+    <h2>テープの古さ</h2>
+    <p>右へ寄せるほど、古いテープの音になります。音のノイズ（サーという音）、音程の揺れ、こもった感じ、少し歪んだ感じが、まとめて強くなります。</p>
+    <label class="lab" for="age">古さ <span id="ageVal">40</span></label>
+    <input type="range" id="age" class="big" min="0" max="100" step="1" value="40" aria-label="テープの古さ。右ほど古いテープの音になります">
+    <div class="ends"><span>新しいテープ（きれいな音）</span><span>古いテープ（揺れてこもる音）</span></div>
+  </section>
+
+  <!-- ミックス録音 -->
+  <section class="card" aria-label="ミックスを録る">
+    <h2>ミックスを録る</h2>
+    <p>両方のデッキを再生してから録音をはじめると、混ざった音がそのまま録れます。録った音は下で聞き返したり、保存したりできます。</p>
+    <button type="button" id="recMixBtn">ミックス録音をはじめる</button>
+    <button type="button" id="stopMixBtn" class="danger" disabled>ミックス録音を止める</button>
+    <p class="status" id="mixStatus">まだ録っていません。</p>
+    <audio id="mixAudio" controls class="hidden" aria-label="録ったミックスの再生"></audio>
+    <a id="mixDownload" class="download hidden" href="#" download="tape-mix">録ったミックスを保存する</a>
+  </section>
+
+  <!-- ダビング・モード -->
+  <section class="card" aria-label="ダビング・モード">
+    <h2>ダビング・モード（実物のテープに焼く）</h2>
+    <p>混ぜた音を、本物のカセットテープに録音するための手順です。</p>
+    <ol class="steps">
+      <li>空のカセットテープ（録音できるテープ）をプレーヤーに入れてください。</li>
+      <li>スマホをプレーヤーの近くに置いてください。スマホの音量は大きめにしてください。</li>
+      <li>プレーヤーの録音ボタン（REC）を押してください。</li>
+      <li>そのあと、下のボタンを押してください。5秒数えたあと、音が流れます。</li>
+      <li>音が終わったら、プレーヤーの停止ボタンを押してください。これでテープに焼けました。</li>
+    </ol>
+    <p class="note">流れる音：ミックスを録ってあれば、その録った音が流れます。録っていなければ、両方のデッキが再生をはじめます。</p>
+    <div class="count" id="dubCount" aria-live="polite"></div>
+    <button type="button" id="dubBtn">5秒カウントダウンをはじめる</button>
+    <p class="status" id="dubStatus">まだはじめていません。</p>
+  </section>
+
+  <!-- テープ伴走タイマー -->
+  <section class="card" aria-label="テープ伴走タイマー">
+    <h2>テープ伴走タイマー（カウンターの代わり）</h2>
+    <p>プレーヤーには数字カウンターがありません。その代わりにここで時間を数えます。プレーヤーの再生を押すのと同時に「数えはじめる」を押してください。気になる場所で「ここを目次に」を押すと、その時間が目次に残ります。</p>
+    <div class="bigtime" id="timerDisplay">00:00</div>
+    <button type="button" id="timerStartBtn">数えはじめる</button>
+    <button type="button" id="timerResetBtn" class="secondary">時間をゼロに戻す</button>
+    <label class="lab" for="memoInput">目次につけるメモ</label>
+    <input type="text" id="memoInput" placeholder="例：サビのはじまり、朗読2つ目">
+    <button type="button" id="addIndexBtn">ここを目次に</button>
+    <h3>目次の一覧</h3>
+    <ul class="indexlist" id="indexList"></ul>
+    <p class="status" id="indexStatus">目次はまだありません。</p>
+    <button type="button" id="clearIndexBtn" class="danger">目次を全部消す</button>
+    <p class="note">目次はこの端末の中にだけ保存されます。テープの音そのものは保存されません。</p>
+  </section>
+
+  <div class="privacy">
+    <p><strong>音とデータについて：</strong>このアプリの音は外のサーバーに送られません。マイクで録った音、混ぜた音、目次は、すべてこの端末の中だけで扱われます。</p>
+    <p>画面を消すと音やタイマーが止まることがあります。使っている間は画面をつけたままにしてください。</p>
+  </div>
+
+  <p class="note">テープ・ミキサー 試作v1（実物のプレーヤーでの確認はこれからです）</p>
+</main>
+
+<script id="core-logic">
+"use strict";
+var TapeCore = (function(){
+  function clamp(v, min, max){
+    if (v < min) return min;
+    if (v > max) return max;
+    return v;
+  }
+  // Equal-power crossfade: x=0 -> A only, x=1 -> B only, x=0.5 -> both at about 0.707.
+  function crossfadeGains(x){
+    x = clamp(x, 0, 1);
+    var a = Math.cos(x * Math.PI / 2);
+    var b = Math.cos((1 - x) * Math.PI / 2);
+    return [a, b];
+  }
+  // Wow/flutter depth as a fraction of playback rate (0 at new tape).
+  function wowDepth(age){
+    age = clamp(age, 0, 100);
+    return (age / 100) * 0.05;
+  }
+  // Wow LFO speed in Hz.
+  function wowRate(age){
+    age = clamp(age, 0, 100);
+    return 0.4 + (age / 100) * 1.6;
+  }
+  // Hiss gain 0..0.10, grows faster near the old end.
+  function hissLevel(age){
+    age = clamp(age, 0, 100);
+    var t = age / 100;
+    return t * t * 0.10;
+  }
+  // Lowpass frequency: 18000 Hz (new) down to 2500 Hz (old), exponential.
+  function lowpassFreq(age){
+    age = clamp(age, 0, 100);
+    var t = age / 100;
+    return Math.round(18000 * Math.pow(2500 / 18000, t));
+  }
+  // Waveshaper drive amount 1..25.
+  function driveAmount(age){
+    age = clamp(age, 0, 100);
+    return 1 + (age / 100) * 24;
+  }
+  // Tape-stop: rate multiplier after t seconds of stopping (starts at 1, eases to 0).
+  function tapeStopRate(t, dur){
+    if (t <= 0) return 1;
+    if (t >= dur) return 0;
+    var k = 1 - (t / dur);
+    return k * k;
+  }
+  function formatTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function crossLabel(x){
+    if (x <= 0.02) return "デッキAだけ";
+    if (x >= 0.98) return "デッキBだけ";
+    if (x >= 0.42 && x <= 0.58) return "真ん中（両方同じ）";
+    if (x < 0.5) return "デッキA寄り";
+    return "デッキB寄り";
+  }
+  return {
+    clamp: clamp,
+    crossfadeGains: crossfadeGains,
+    wowDepth: wowDepth,
+    wowRate: wowRate,
+    hissLevel: hissLevel,
+    lowpassFreq: lowpassFreq,
+    driveAmount: driveAmount,
+    tapeStopRate: tapeStopRate,
+    formatTime: formatTime,
+    crossLabel: crossLabel
+  };
+})();
+if (typeof module !== "undefined" && module.exports){ module.exports = TapeCore; }
+</script>
+
+<script>
+"use strict";
+var C = window.TapeCore;
+function el(id){ return document.getElementById(id); }
+
+/* ---------- Audio engine ---------- */
+var ctx = null;
+var masterGain = null, tapeBus = null, shaperNode = null, filterNode = null;
+var hissGain = null, streamDest = null;
+var ageValue = 40;
+
+function makeDriveCurve(k){
+  var n = 1024, curve = new Float32Array(n), i, x;
+  for (i = 0; i < n; i++){
+    x = (i * 2) / n - 1;
+    curve[i] = Math.tanh(k * x) / Math.tanh(k);
+  }
+  return curve;
+}
+
+function ensureCtx(){
+  if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC){ alert("このブラウザでは音が出せませんでした。Safariで開いてください。"); return null; }
+  ctx = new AC();
+
+  tapeBus = ctx.createGain(); tapeBus.gain.value = 1;
+  shaperNode = ctx.createWaveShaper(); shaperNode.curve = makeDriveCurve(C.driveAmount(ageValue));
+  shaperNode.oversample = "2x";
+  filterNode = ctx.createBiquadFilter(); filterNode.type = "lowpass";
+  filterNode.frequency.value = C.lowpassFreq(ageValue);
+  filterNode.Q.value = 0.4;
+  masterGain = ctx.createGain(); masterGain.gain.value = 0.9;
+
+  tapeBus.connect(shaperNode); shaperNode.connect(filterNode); filterNode.connect(masterGain);
+  masterGain.connect(ctx.destination);
+  try {
+    streamDest = ctx.createMediaStreamDestination();
+    masterGain.connect(streamDest);
+  } catch(e){ streamDest = null; }
+
+  // Hiss: looping white-noise buffer into the tape bus.
+  var len = ctx.sampleRate * 2;
+  var nbuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var nd = nbuf.getChannelData(0);
+  var seed = 22222;
+  for (var i = 0; i < len; i++){
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    nd[i] = (seed / 1073741824) - 1;
+  }
+  var nsrc = ctx.createBufferSource(); nsrc.buffer = nbuf; nsrc.loop = true;
+  hissGain = ctx.createGain(); hissGain.gain.value = C.hissLevel(ageValue);
+  nsrc.connect(hissGain); hissGain.connect(tapeBus);
+  nsrc.start();
+
+  decks.A.gainNode = ctx.createGain(); decks.A.gainNode.gain.value = 0.8;
+  decks.B.gainNode = ctx.createGain(); decks.B.gainNode.gain.value = 0.8;
+  decks.A.crossNode = ctx.createGain();
+  decks.B.crossNode = ctx.createGain();
+  decks.A.gainNode.connect(decks.A.crossNode); decks.A.crossNode.connect(tapeBus);
+  decks.B.gainNode.connect(decks.B.crossNode); decks.B.crossNode.connect(tapeBus);
+  applyCross();
+  return ctx;
+}
+
+function applyAge(){
+  ageValue = parseInt(el("age").value, 10);
+  el("ageVal").textContent = ageValue;
+  if (!ctx) return;
+  var now = ctx.currentTime;
+  if (hissGain) hissGain.gain.setTargetAtTime(C.hissLevel(ageValue), now, 0.1);
+  if (filterNode) filterNode.frequency.setTargetAtTime(C.lowpassFreq(ageValue), now, 0.1);
+  if (shaperNode) shaperNode.curve = makeDriveCurve(C.driveAmount(ageValue));
+  ["A","B"].forEach(function(k){
+    var d = decks[k];
+    if (d.playing && d.lfoGain && d.source){
+      d.lfoGain.gain.setTargetAtTime(C.wowDepth(ageValue) * d.speed, now, 0.1);
+      if (d.lfo) d.lfo.frequency.setTargetAtTime(C.wowRate(ageValue), now, 0.1);
+    }
+  });
+}
+
+function applyCross(){
+  var x = parseInt(el("cross").value, 10) / 100;
+  el("crossVal").textContent = C.crossLabel(x);
+  if (!ctx) return;
+  var g = C.crossfadeGains(x);
+  decks.A.crossNode.gain.setTargetAtTime(g[0], ctx.currentTime, 0.03);
+  decks.B.crossNode.gain.setTargetAtTime(g[1], ctx.currentTime, 0.03);
+}
+
+/* ---------- Demo loop generation (pure sample synthesis) ---------- */
+function makeDemoA(c){
+  var sr = c.sampleRate, dur = 8, buf = c.createBuffer(2, sr * dur, sr);
+  var chords = [
+    [110.00, 130.81, 164.81, 220.00],
+    [87.31, 110.00, 130.81, 174.61],
+    [130.81, 164.81, 196.00, 261.63],
+    [98.00, 123.47, 146.83, 196.00]
+  ];
+  var melody = [440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440,
+                523.25, 659.25, 783.99, 659.25, 493.88, 587.33, 493.88, 392.00];
+  var ch, d, i, t, ci, chord, local, env, mi, mlocal, menv, v, f;
+  for (ch = 0; ch < 2; ch++){
+    d = buf.getChannelData(ch);
+    for (i = 0; i < d.length; i++){
+      t = i / sr;
+      ci = Math.floor(t / 2) % 4; chord = chords[ci]; local = t - Math.floor(t / 2) * 2;
+      env = Math.sin(Math.PI * Math.min(local / 2, 1)) * 0.7 + 0.3;
+      v = 0;
+      for (f = 0; f < chord.length; f++){
+        v += Math.sin(2 * Math.PI * chord[f] * t) * 0.055 * env;
+        v += Math.sin(2 * Math.PI * chord[f] * 2 * t) * 0.015 * env;
+      }
+      mi = Math.floor(t / 0.5) % 16; mlocal = t - Math.floor(t / 0.5) * 0.5;
+      menv = Math.max(0, 1 - mlocal / 0.5);
+      v += Math.sin(2 * Math.PI * melody[mi] * t) * 0.16 * menv * menv;
+      v += Math.sin(2 * Math.PI * melody[mi] * 2 * t) * 0.05 * menv;
+      d[i] = v;
+    }
+  }
+  return buf;
+}
+
+function makeDemoB(c){
+  var sr = c.sampleRate, dur = 8, buf = c.createBuffer(2, sr * dur, sr);
+  var bassNotes = [55, 55, 82.41, 55, 65.41, 65.41, 98.00, 73.42,
+                   55, 55, 82.41, 55, 87.31, 82.41, 73.42, 49.00];
+  var seed = 987654321;
+  function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return (seed / 1073741824) - 1; }
+  var noise = new Float32Array(sr * dur);
+  for (var n = 0; n < noise.length; n++) noise[n] = rnd();
+  var ch, d, i, t, step, slocal, v, bi, blocal, benv, kf, kenv;
+  for (ch = 0; ch < 2; ch++){
+    d = buf.getChannelData(ch);
+    for (i = 0; i < d.length; i++){
+      t = i / sr; v = 0;
+      // Kick on steps 0,8,16,24 (every 2 seconds of 0.25s steps -> strong beats)
+      step = Math.floor(t / 0.5); slocal = t - step * 0.5;
+      if (step % 2 === 0){
+        kf = 120 - 80 * Math.min(slocal / 0.12, 1);
+        kenv = Math.max(0, 1 - slocal / 0.25);
+        v += Math.sin(2 * Math.PI * kf * slocal) * 0.5 * kenv * kenv;
+      }
+      // Snare-ish noise on steps 2,6,10,... (offset beats)
+      if (step % 4 === 2){
+        var senv = Math.max(0, 1 - slocal / 0.15);
+        v += noise[i] * 0.16 * senv;
+      }
+      // Hat noise on every 0.25s offbeat
+      var hstep = Math.floor(t / 0.25), hlocal = t - hstep * 0.25;
+      if (hstep % 2 === 1){
+        var henv = Math.max(0, 1 - hlocal / 0.05);
+        v += noise[i] * 0.07 * henv;
+      }
+      // Bass line, one note per 0.5s
+      bi = step % 16; blocal = slocal;
+      benv = Math.min(blocal / 0.02, 1) * Math.max(0.4, 1 - blocal / 0.6);
+      v += Math.sin(2 * Math.PI * bassNotes[bi] * t) * 0.30 * benv;
+      v += Math.sin(2 * Math.PI * bassNotes[bi] * 2 * t) * 0.08 * benv;
+      d[i] = v;
+    }
+  }
+  return buf;
+}
+
+/* ---------- Decks ---------- */
+var decks = {
+  A: { buffer:null, source:null, lfo:null, lfoGain:null, gainNode:null, crossNode:null,
+       playing:false, speed:1, kind:"demo" },
+  B: { buffer:null, source:null, lfo:null, lfoGain:null, gainNode:null, crossNode:null,
+       playing:false, speed:1, kind:"demo" }
+};
+
+function deckBuffer(k){
+  var d = decks[k];
+  if (d.buffer) return d.buffer;
+  if (d.kind === "demo"){
+    d.buffer = (k === "A") ? makeDemoA(ctx) : makeDemoB(ctx);
+    return d.buffer;
+  }
+  return null;
+}
+
+function setPlayUI(k){
+  var d = decks[k];
+  el("play" + k).textContent = d.playing ? ("デッキ" + k + "を止める") : ("デッキ" + k + "を再生する");
+  el("playStatus" + k).innerHTML = d.playing ? "<strong>再生中です</strong>" : "止まっています";
+  var reel = el("reel" + k);
+  if (d.playing){ reel.classList.add("spinning"); } else { reel.classList.remove("spinning"); }
+}
+
+function playDeck(k){
+  if (!ensureCtx()) return;
+  var d = decks[k];
+  var buf = deckBuffer(k);
+  if (!buf){
+    el("srcStatus" + k).textContent = "音のもとがまだありません。ファイルを選ぶか、マイクで録ってください。";
+    return;
+  }
+  stopDeckNow(k);
+  var src = ctx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  src.playbackRate.value = d.speed;
+  var lfo = ctx.createOscillator(); lfo.type = "sine";
+  lfo.frequency.value = C.wowRate(ageValue);
+  var lfoGain = ctx.createGain();
+  lfoGain.gain.value = C.wowDepth(ageValue) * d.speed;
+  lfo.connect(lfoGain); lfoGain.connect(src.playbackRate);
+  src.connect(d.gainNode);
+  src.start(); lfo.start();
+  d.source = src; d.lfo = lfo; d.lfoGain = lfoGain; d.playing = true;
+  setPlayUI(k);
+}
+
+function stopDeckNow(k){
+  var d = decks[k];
+  if (d.source){ try { d.source.stop(); } catch(e){} try { d.source.disconnect(); } catch(e){} d.source = null; }
+  if (d.lfo){ try { d.lfo.stop(); } catch(e){} try { d.lfo.disconnect(); } catch(e){} d.lfo = null; d.lfoGain = null; }
+  d.playing = false;
+}
+
+// Tape-stop: rate ramps down over 0.7s, then the source stops.
+function stopDeckTape(k){
+  var d = decks[k];
+  if (!d.playing || !d.source){ d.playing = false; setPlayUI(k); return; }
+  var src = d.source, lfo = d.lfo;
+  var now = ctx.currentTime, dur = 0.7;
+  try {
+    src.playbackRate.cancelScheduledValues(now);
+    src.playbackRate.setValueAtTime(Math.max(src.playbackRate.value, 0.02), now);
+    // Sample the core easing curve into the ramp.
+    var steps = 14, i, tt;
+    for (i = 1; i <= steps; i++){
+      tt = (dur * i) / steps;
+      src.playbackRate.linearRampToValueAtTime(Math.max(0.02, d.speed * C.tapeStopRate(tt, dur)), now + tt);
+    }
+    src.stop(now + dur + 0.05);
+  } catch(e){}
+  if (lfo){ try { lfo.stop(now + dur + 0.05); } catch(e){} }
+  d.source = null; d.lfo = null; d.lfoGain = null; d.playing = false;
+  setTimeout(function(){ setPlayUI(k); }, 60);
+  el("playStatus" + k).textContent = "テープが止まるように、ゆっくり止まっています…";
+  setTimeout(function(){ if (!decks[k].playing) setPlayUI(k); }, dur * 1000 + 120);
+}
+
+function toggleDeck(k){
+  if (decks[k].playing){ stopDeckTape(k); } else { playDeck(k); }
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- Control wiring ---------- */
+function setupDeck(k){
+  el("play" + k).addEventListener("click", function(){ toggleDeck(k); });
+  el("speed" + k).addEventListener("input", function(){
+    var d = decks[k];
+    d.speed = parseFloat(this.value);
+    el("speed" + k + "Val").textContent = d.speed.toFixed(2) + "倍";
+    if (ctx && d.playing && d.source){
+      d.source.playbackRate.setTargetAtTime(d.speed, ctx.currentTime, 0.03);
+      if (d.lfoGain) d.lfoGain.gain.setTargetAtTime(C.wowDepth(ageValue) * d.speed, ctx.currentTime, 0.05);
+    }
+  });
+  el("vol" + k).addEventListener("input", function(){
+    if (ctx && decks[k].gainNode) decks[k].gainNode.gain.setTargetAtTime(parseInt(this.value, 10) / 100, ctx.currentTime, 0.03);
+  });
+  var radios = document.querySelectorAll("input[name='src" + k + "']");
+  radios.forEach(function(r){
+    r.addEventListener("change", function(){
+      if (!this.checked) return;
+      var d = decks[k];
+      stopDeckNow(k); setPlayUI(k);
+      d.kind = this.value; d.buffer = null;
+      el("fileArea" + k).classList.toggle("hidden", this.value !== "file");
+      if (k === "A") el("micAreaA").classList.toggle("hidden", this.value !== "mic");
+      var label = this.value === "demo" ? "お試しループ" : (this.value === "file" ? "自分の音ファイル（まだ選んでいません）" : "マイクで録ったテープの音（まだ録っていません）");
+      el("srcStatus" + k).textContent = "音のもと：" + label;
+    });
+  });
+  el("file" + k).addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    if (!file) return;
+    if (!ensureCtx()) return;
+    var d = decks[k];
+    el("srcStatus" + k).textContent = "ファイルを読み込んでいます…";
+    file.arrayBuffer().then(function(ab){
+      return ctx.decodeAudioData(ab);
+    }).then(function(buf){
+      stopDeckNow(k); setPlayUI(k);
+      d.buffer = buf; d.kind = "file";
+      el("srcStatus" + k).textContent = "音のもと：自分の音ファイル「" + file.name + "」";
+    }).catch(function(){
+      el("srcStatus" + k).textContent = "そのファイルは読み込めませんでした。別の音ファイルで試してください。";
+    });
+  });
+}
+setupDeck("A"); setupDeck("B");
+el("micAreaA").classList.add("hidden");
+
+el("cross").addEventListener("input", function(){ if (ctx) applyCross(); else { el("crossVal").textContent = C.crossLabel(parseInt(this.value, 10) / 100); } });
+el("age").addEventListener("input", applyAge);
+el("reduceMotion").addEventListener("change", function(){
+  document.body.classList.toggle("reduce-motion", this.checked);
+});
+
+/* ---------- Mic capture for Deck A ---------- */
+var micRecorder = null, micChunks = [], micStream = null;
+el("micBtnA").addEventListener("click", function(){
+  if (micRecorder && micRecorder.state === "recording"){
+    micRecorder.stop();
+    el("micBtnA").textContent = "マイク録音をはじめる";
+    el("micStatusA").textContent = "録音を止めました。音を整えています…";
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    el("micStatusA").textContent = "このブラウザではマイクが使えませんでした。Safariで開き直してください。";
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+    micStream = stream; micChunks = [];
+    try { micRecorder = new MediaRecorder(stream); }
+    catch(e){
+      el("micStatusA").textContent = "この端末ではマイク録音ができませんでした。";
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      return;
+    }
+    micRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) micChunks.push(ev.data); };
+    micRecorder.onstop = function(){
+      if (micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+      var blob = new Blob(micChunks, { type: micRecorder.mimeType || "audio/mp4" });
+      if (!ensureCtx()) return;
+      blob.arrayBuffer().then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(buf){
+        stopDeckNow("A"); setPlayUI("A");
+        decks.A.buffer = buf; decks.A.kind = "mic";
+        el("micStatusA").innerHTML = "<strong>テープの音が録れました。</strong>デッキAの再生ボタンでループ再生できます。";
+        el("srcStatusA").textContent = "音のもと：マイクで録ったテープの音";
+      }).catch(function(){
+        el("micStatusA").textContent = "録った音を読み込めませんでした。もう一度試してください。";
+      });
+    };
+    micRecorder.start();
+    el("micBtnA").textContent = "マイク録音を止める";
+    el("micStatusA").innerHTML = "<strong>録音中です。</strong>プレーヤーのスピーカーをスマホに近づけてください。止める時はもう一度押してください。";
+  }).catch(function(){
+    el("micStatusA").textContent = "マイクの使用が許可されませんでした。設定でマイクを許可してから試してください。";
+  });
+});
+
+/* ---------- Mix recording ---------- */
+var mixRecorder = null, mixChunks = [], lastMixUrl = null;
+function pickMime(){
+  if (typeof MediaRecorder === "undefined") return "";
+  var cands = ["audio/webm", "audio/mp4", "audio/ogg", ""];
+  for (var i = 0; i < cands.length; i++){
+    if (!cands[i] || MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  }
+  return "";
+}
+el("recMixBtn").addEventListener("click", function(){
+  if (!ensureCtx()) return;
+  if (!streamDest || typeof MediaRecorder === "undefined"){
+    el("mixStatus").textContent = "この端末ではミックス録音ができませんでした。ダビング・モードでデッキを直接流す方法は使えます。";
+    return;
+  }
+  mixChunks = [];
+  try { mixRecorder = new MediaRecorder(streamDest.stream, pickMime() ? { mimeType: pickMime() } : undefined); }
+  catch(e){
+    el("mixStatus").textContent = "ミックス録音をはじめられませんでした。";
+    return;
+  }
+  mixRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) mixChunks.push(ev.data); };
+  mixRecorder.onstop = function(){
+    var type = mixRecorder.mimeType || "audio/webm";
+    var blob = new Blob(mixChunks, { type: type });
+    if (lastMixUrl) URL.revokeObjectURL(lastMixUrl);
+    lastMixUrl = URL.createObjectURL(blob);
+    var ext = type.indexOf("mp4") >= 0 ? "m4a" : (type.indexOf("ogg") >= 0 ? "ogg" : "webm");
+    var audio = el("mixAudio");
+    audio.src = lastMixUrl; audio.classList.remove("hidden");
+    var dl = el("mixDownload");
+    dl.href = lastMixUrl; dl.setAttribute("download", "tape-mix." + ext);
+    dl.classList.remove("hidden");
+    el("mixStatus").innerHTML = "<strong>ミックスが録れました。</strong>下で聞き返したり、保存したりできます。";
+    el("recMixBtn").disabled = false; el("stopMixBtn").disabled = true;
+  };
+  mixRecorder.start();
+  el("mixStatus").innerHTML = "<strong>録音中です。</strong>デッキを再生して混ぜてください。";
+  el("recMixBtn").disabled = true; el("stopMixBtn").disabled = false;
+});
+el("stopMixBtn").addEventListener("click", function(){
+  if (mixRecorder && mixRecorder.state === "recording") mixRecorder.stop();
+});
+
+/* ---------- Dubbing mode ---------- */
+var dubTimer = null;
+el("dubBtn").addEventListener("click", function(){
+  if (dubTimer) return;
+  el("dubBtn").disabled = true;
+  var n = 5;
+  el("dubCount").textContent = n;
+  el("dubStatus").textContent = "プレーヤーの録音ボタン（REC）を押しましたか？ 数え終わると音が流れます。";
+  dubTimer = setInterval(function(){
+    n--;
+    if (n > 0){ el("dubCount").textContent = n; return; }
+    clearInterval(dubTimer); dubTimer = null;
+    el("dubCount").textContent = "再生中";
+    el("dubBtn").disabled = false;
+    var audio = el("mixAudio");
+    if (lastMixUrl && audio.src){
+      audio.currentTime = 0;
+      audio.play().then(function(){
+        el("dubStatus").innerHTML = "<strong>録ったミックスを流しています。</strong>終わったらプレーヤーの停止ボタンを押してください。";
+      }).catch(function(){
+        el("dubStatus").textContent = "音を流せませんでした。画面を一度タップしてから、もう一度試してください。";
+      });
+      audio.onended = function(){
+        el("dubCount").textContent = "";
+        el("dubStatus").textContent = "音が終わりました。プレーヤーの停止ボタンを押してください。これでテープに焼けました。";
+      };
+    } else {
+      playDeck("A"); playDeck("B");
+      el("dubStatus").innerHTML = "<strong>両方のデッキを流しています。</strong>終わったらデッキを止めて、プレーヤーの停止ボタンを押してください。";
+    }
+  }, 1000);
+});
+
+/* ---------- Tape companion timer + index ---------- */
+var timerSec = 0, timerRunning = false, timerInt = null, timerLast = null;
+function renderTimer(){ el("timerDisplay").textContent = C.formatTime(timerSec); }
+el("timerStartBtn").addEventListener("click", function(){
+  if (timerRunning){
+    timerRunning = false;
+    if (timerInt) clearInterval(timerInt); timerInt = null;
+    this.textContent = "数えはじめる";
+    return;
+  }
+  timerRunning = true; timerLast = Date.now();
+  this.textContent = "数えるのを止める";
+  timerInt = setInterval(function(){
+    var now = Date.now();
+    timerSec += (now - timerLast) / 1000; timerLast = now;
+    renderTimer();
+  }, 250);
+});
+el("timerResetBtn").addEventListener("click", function(){
+  timerSec = 0; renderTimer();
+});
+
+var INDEX_KEY = "tapeMixerIndexV1";
+function loadIndex(){
+  try { var v = JSON.parse(localStorage.getItem(INDEX_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function saveIndex(list){
+  try { localStorage.setItem(INDEX_KEY, JSON.stringify(list)); } catch(e){}
+}
+function renderIndex(){
+  var list = loadIndex();
+  var ul = el("indexList"); ul.innerHTML = "";
+  list.forEach(function(item, idx){
+    var li = document.createElement("li");
+    var t = document.createElement("span"); t.className = "t"; t.textContent = C.formatTime(item.t);
+    var m = document.createElement("span"); m.className = "m"; m.textContent = item.memo || "（メモなし）";
+    var b = document.createElement("button"); b.type = "button"; b.className = "secondary"; b.textContent = "消す";
+    b.setAttribute("aria-label", C.formatTime(item.t) + " の目次を消す");
+    b.addEventListener("click", function(){
+      var l = loadIndex(); l.splice(idx, 1); saveIndex(l); renderIndex();
+    });
+    li.appendChild(t); li.appendChild(m); li.appendChild(b);
+    ul.appendChild(li);
+  });
+  el("indexStatus").textContent = list.length ? ("目次は " + list.length + " 件あります。") : "目次はまだありません。";
+}
+el("addIndexBtn").addEventListener("click", function(){
+  var list = loadIndex();
+  list.push({ t: Math.floor(timerSec), memo: el("memoInput").value.trim() });
+  list.sort(function(a, b){ return a.t - b.t; });
+  saveIndex(list); renderIndex();
+  el("memoInput").value = "";
+});
+el("clearIndexBtn").addEventListener("click", function(){
+  saveIndex([]); renderIndex();
+});
+renderTimer(); renderIndex(); applyAge();
+</script>
+</body>
+</html>
