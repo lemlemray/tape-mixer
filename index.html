@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>テープ・ミキサー 試作v2</title>
+<title>テープ・ミキサー 試作v3</title>
 <style>
   :root{
     --bg:#17110b;
@@ -40,22 +40,7 @@
     background:var(--card); border:2px solid var(--line); border-radius:16px;
     padding:18px 16px; margin:18px 0;
   }
-  .deckname{font-size:26px; font-weight:800;}
-  .decksub{color:var(--muted); font-size:17px;}
-  .reelwrap{display:flex; align-items:center; gap:16px; margin:12px 0;}
-  .reel{
-    width:104px; height:104px; flex:0 0 auto; border-radius:50%;
-    border:7px solid var(--ink);
-    background:repeating-conic-gradient(var(--ink) 0deg 14deg, #4a3823 14deg 30deg);
-    box-shadow:inset 0 0 0 10px #241a10;
-    animation:spin 1.6s linear infinite; animation-play-state:paused;
-  }
-  .reel.spinning{animation-play-state:running;}
-  body.reduce-motion .reel{animation:none !important;}
-  @keyframes spin{from{transform:rotate(0deg);} to{transform:rotate(360deg);}}
-  .reelhub{
-    width:104px; height:104px; display:flex; align-items:center; justify-content:center;
-  }
+  .stepname{font-size:26px; font-weight:800;}
   .status{font-size:18px; color:var(--muted); min-height:1.6em;}
   .status strong{color:var(--good);}
   button{
@@ -75,16 +60,8 @@
     border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:56px;
   }
   input[type="file"]{font:inherit; width:100%; padding:12px 0; color:var(--ink);}
-  .radios{display:flex; flex-direction:column; gap:10px; margin:10px 0;}
-  .radios label{
-    display:flex; align-items:center; gap:12px; background:var(--card2);
-    border:2px solid var(--line); border-radius:12px; padding:14px; font-weight:700;
-    min-height:60px; cursor:pointer;
-  }
-  .radios input[type="radio"]{width:28px; height:28px; accent-color:var(--accent2); flex:0 0 auto;}
   .ends{display:flex; justify-content:space-between; color:var(--muted); font-size:16px; margin-top:-6px;}
-  .bigtime{font-size:52px; font-weight:800; letter-spacing:.04em; text-align:center; margin:6px 0;}
-  .count{font-size:76px; font-weight:900; text-align:center; min-height:1.25em; color:var(--accent);}
+  .bigtime{font-size:44px; font-weight:800; letter-spacing:.04em; text-align:center; margin:6px 0;}
   ol.steps{margin:8px 0 8px 1.2em; padding:0;}
   ol.steps li{margin:10px 0;}
   .note{color:var(--muted); font-size:17px;}
@@ -97,14 +74,6 @@
     border:2px solid var(--line); border-radius:12px; padding:14px; font-weight:700; cursor:pointer;
   }
   .toggleline input{width:28px; height:28px; accent-color:var(--accent2);}
-  ul.indexlist{list-style:none; margin:10px 0; padding:0;}
-  ul.indexlist li{
-    display:flex; align-items:center; gap:10px; background:var(--card2);
-    border:2px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0;
-  }
-  ul.indexlist .t{font-weight:800; white-space:nowrap;}
-  ul.indexlist .m{flex:1; word-break:break-all;}
-  ul.indexlist button{width:auto; min-height:48px; padding:8px 14px; margin:0;}
   audio{width:100%; margin:8px 0;}
   a.download{
     display:block; text-align:center; background:var(--good); color:#14300a; font-weight:800;
@@ -118,166 +87,77 @@
     font:inherit; width:100%; padding:14px; border-radius:12px;
     border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:180px;
   }
-  select{
-    font:inherit; width:100%; padding:14px; border-radius:12px;
-    border:2px solid var(--line); background:#fff8ea; color:#241a10; min-height:56px;
-  }
   .hidden{display:none !important;}
 </style>
 </head>
 <body>
 <main>
-  <p><span class="version">テープ・ミキサー 試作v2</span></p>
+  <p><span class="version">テープ・ミキサー 試作v3</span></p>
   <h1>テープ・ミキサー</h1>
-  <p class="rule">実物のカセットテープとスマホを、2台のデッキとして混ぜるアプリです。混ぜた音は、最後に実物のテープへ焼けます。</p>
-  <p>デッキAは「実物のテープ側」、デッキBは「スマホ側」です。まず両方のデッキで音を出し、真ん中のフェーダーで混ぜてください。</p>
+  <p class="rule">エレキギターを、実物のカセットテープとiPhoneで同時に録ります。あとでテープの音を取り込んで、iPhoneで録った音と重ねます。音の頭をそろえる作業は、アプリが自動でやります。</p>
+  <p>やることは3つだけです。手順1 → 手順2 → 手順3の順に進んでください。最後に「作品にする」で、YouTubeに上げられる動画にできます。</p>
 
   <label class="toggleline">
     <input type="checkbox" id="reduceMotion">
-    動きを減らす（リールの回転を止める）
+    動きを減らす（作品の映像のリールの回転を止める）
   </label>
 
-  <!-- デッキA -->
-  <section class="card" aria-label="デッキA 実物のテープ側">
-    <div class="deckname">デッキA：実物のテープ側</div>
-    <p class="decksub">本物のテープの音をここに入れます。プレーヤーのスピーカーでテープを流し、下の「マイクでテープを録る」で拾うのが基本です。</p>
-
-    <h3>音のもとを選ぶ</h3>
-    <div class="radios" role="radiogroup" aria-label="デッキAの音のもと">
-      <label><input type="radio" name="srcA" value="mic"> マイクでテープを録る（本物のテープ）</label>
-      <label><input type="radio" name="srcA" value="demo" checked> お試しループ（和音とメロディ）</label>
-      <label><input type="radio" name="srcA" value="file"> 自分の音ファイル</label>
-    </div>
-
-    <div id="micAreaA">
-      <button type="button" id="micBtnA" class="secondary">マイク録音をはじめる</button>
-      <p class="status" id="micStatusA">まだ録っていません。プレーヤーでテープを流してから押してください。</p>
-    </div>
-
-    <div id="fileAreaA" class="hidden">
-      <label class="lab" for="fileA">音ファイルを選ぶ</label>
-      <input type="file" id="fileA" accept="audio/*">
-    </div>
-
-    <p class="status" id="srcStatusA">音のもと：お試しループ</p>
-
-    <div class="reelwrap">
-      <div class="reel" id="reelA" aria-hidden="true"></div>
-      <div>
-        <div style="font-weight:800;">いまの状態</div>
-        <div class="status" id="playStatusA">止まっています</div>
-      </div>
-    </div>
-
-    <button type="button" id="playA">デッキAを再生する</button>
-
-    <label class="lab" for="speedA">速さ（遅くすると音も低くなります）<span id="speedAVal">1.00倍</span></label>
-    <input type="range" id="speedA" min="0.5" max="1.5" step="0.01" value="1">
-    <div class="ends"><span>遅い 0.5倍</span><span>速い 1.5倍</span></div>
-
-    <label class="lab" for="volA">デッキAの音量</label>
-    <input type="range" id="volA" min="0" max="100" step="1" value="80">
-    <div class="ends"><span>小さい</span><span>大きい</span></div>
-  </section>
-
-  <!-- デッキB -->
-  <section class="card" aria-label="デッキB スマホ側">
-    <div class="deckname">デッキB：スマホ側</div>
-    <p class="decksub">スマホの中の音です。お試しループはドラムとベースです。自分の曲のファイルを入れても混ぜられます。</p>
-
-    <h3>音のもとを選ぶ</h3>
-    <div class="radios" role="radiogroup" aria-label="デッキBの音のもと">
-      <label><input type="radio" name="srcB" value="demo" checked> お試しループ（ドラムとベース）</label>
-      <label><input type="radio" name="srcB" value="file"> 自分の音ファイル</label>
-    </div>
-
-    <div id="fileAreaB" class="hidden">
-      <label class="lab" for="fileB">音ファイルを選ぶ</label>
-      <input type="file" id="fileB" accept="audio/*">
-    </div>
-
-    <p class="status" id="srcStatusB">音のもと：お試しループ</p>
-
-    <div class="reelwrap">
-      <div class="reel" id="reelB" aria-hidden="true"></div>
-      <div>
-        <div style="font-weight:800;">いまの状態</div>
-        <div class="status" id="playStatusB">止まっています</div>
-      </div>
-    </div>
-
-    <button type="button" id="playB">デッキBを再生する</button>
-
-    <label class="lab" for="speedB">速さ（遅くすると音も低くなります）<span id="speedBVal">1.00倍</span></label>
-    <input type="range" id="speedB" min="0.5" max="1.5" step="0.01" value="1">
-    <div class="ends"><span>遅い 0.5倍</span><span>速い 1.5倍</span></div>
-
-    <label class="lab" for="volB">デッキBの音量</label>
-    <input type="range" id="volB" min="0" max="100" step="1" value="80">
-    <div class="ends"><span>小さい</span><span>大きい</span></div>
-  </section>
-
-  <!-- クロスフェーダー -->
-  <section class="card" aria-label="クロスフェーダー">
-    <h2>混ぜる（クロスフェーダー）</h2>
-    <p>左へ寄せるとデッキA、右へ寄せるとデッキBが大きくなります。真ん中では両方が同じ大きさです。</p>
-    <label class="lab" for="cross">フェーダー <span id="crossVal">真ん中（両方同じ）</span></label>
-    <input type="range" id="cross" class="big" min="0" max="100" step="1" value="50" aria-label="クロスフェーダー。左がデッキA、右がデッキB">
-    <div class="ends"><span>デッキAだけ</span><span>デッキBだけ</span></div>
-  </section>
-
-  <!-- テープの古さ -->
-  <section class="card" aria-label="テープの古さ">
-    <h2>テープの古さ</h2>
-    <p>右へ寄せるほど、古いテープの音になります。音のノイズ（サーという音）、音程の揺れ、こもった感じ、少し歪んだ感じが、まとめて強くなります。</p>
-    <label class="lab" for="age">古さ <span id="ageVal">40</span></label>
-    <input type="range" id="age" class="big" min="0" max="100" step="1" value="40" aria-label="テープの古さ。右ほど古いテープの音になります">
-    <div class="ends"><span>新しいテープ（きれいな音）</span><span>古いテープ（揺れてこもる音）</span></div>
-  </section>
-
-  <!-- ミックス録音 -->
-  <section class="card" aria-label="ミックスを録る">
-    <h2>ミックスを録る</h2>
-    <p>両方のデッキを再生してから録音をはじめると、混ざった音がそのまま録れます。録った音は下で聞き返したり、保存したりできます。</p>
-    <button type="button" id="recMixBtn">ミックス録音をはじめる</button>
-    <button type="button" id="stopMixBtn" class="danger" disabled>ミックス録音を止める</button>
-    <p class="status" id="mixStatus">まだ録っていません。</p>
-    <audio id="mixAudio" controls class="hidden" aria-label="録ったミックスの再生"></audio>
-    <a id="mixDownload" class="download hidden" href="#" download="tape-mix">録ったミックスを保存する</a>
-  </section>
-
-  <!-- ダビング・モード -->
-  <section class="card" aria-label="ダビング・モード">
-    <h2>ダビング・モード（実物のテープに焼く）</h2>
-    <p>混ぜた音を、本物のカセットテープに録音するための手順です。</p>
+  <!-- 手順1 -->
+  <section class="card" aria-label="手順1 同時に吹き込む">
+    <div class="stepname">手順1：同時に吹き込む</div>
+    <p>ギターを1回弾いて、カセットテープとiPhoneの両方に、同時に録ります。</p>
     <ol class="steps">
-      <li>空のカセットテープ（録音できるテープ）をプレーヤーに入れてください。</li>
-      <li>スマホをプレーヤーの近くに置いてください。スマホの音量は大きめにしてください。</li>
-      <li>プレーヤーの録音ボタン（REC）を押してください。</li>
-      <li>そのあと、下のボタンを押してください。5秒数えたあと、音が流れます。</li>
-      <li>音が終わったら、プレーヤーの停止ボタンを押してください。これでテープに焼けました。</li>
+      <li>iPhoneとカセットレコーダー（プレーヤー）を、アンプ（ギターの音が出るところ）の近くに並べて置いてください。</li>
+      <li>カセットテープをプレーヤーに入れて、プレーヤーの録音ボタン（REC）を押してください。</li>
+      <li>そのあと、下の「録音をはじめる」を押してください。</li>
+      <li>ギターを弾いてください。終わったら、下のボタンでアプリの録音を止めて、プレーヤーの停止ボタンも押してください。</li>
     </ol>
-    <p class="note">流れる音：ミックスを録ってあれば、その録った音が流れます。録っていなければ、両方のデッキが再生をはじめます。</p>
-    <div class="count" id="dubCount" aria-live="polite"></div>
-    <button type="button" id="dubBtn">5秒カウントダウンをはじめる</button>
-    <p class="status" id="dubStatus">まだはじめていません。</p>
+    <button type="button" id="rec1Btn">録音をはじめる（iPhoneのギター）</button>
+    <div class="bigtime" id="rec1Time">00:00</div>
+    <p class="status" id="rec1Status">まだ録っていません。</p>
+    <p class="status" id="track1Status">iPhoneのギター：まだありません</p>
+    <audio id="track1Audio" controls class="hidden" aria-label="iPhoneで録ったギターの再生"></audio>
+    <a id="dl1" class="download hidden" href="#" download="iphone-guitar">iPhoneのギターを保存する</a>
+    <label class="lab" for="file1">かわりに、録ってある音ファイルを使う（試し用）</label>
+    <input type="file" id="file1" accept="audio/*">
   </section>
 
-  <!-- テープ伴走タイマー -->
-  <section class="card" aria-label="テープ伴走タイマー">
-    <h2>テープ伴走タイマー（カウンターの代わり）</h2>
-    <p>プレーヤーには数字カウンターがありません。その代わりにここで時間を数えます。プレーヤーの再生を押すのと同時に「数えはじめる」を押してください。気になる場所で「ここを目次に」を押すと、その時間が目次に残ります。</p>
-    <div class="bigtime" id="timerDisplay">00:00</div>
-    <button type="button" id="timerStartBtn">数えはじめる</button>
-    <button type="button" id="timerResetBtn" class="secondary">時間をゼロに戻す</button>
-    <label class="lab" for="memoInput">目次につけるメモ</label>
-    <input type="text" id="memoInput" placeholder="例：サビのはじまり、朗読2つ目">
-    <button type="button" id="addIndexBtn">ここを目次に</button>
-    <h3>目次の一覧</h3>
-    <ul class="indexlist" id="indexList"></ul>
-    <p class="status" id="indexStatus">目次はまだありません。</p>
-    <button type="button" id="clearIndexBtn" class="danger">目次を全部消す</button>
-    <p class="note">目次はこの端末の中にだけ保存されます。テープの音そのものは保存されません。</p>
+  <!-- 手順2 -->
+  <section class="card" aria-label="手順2 テープから取り込む">
+    <div class="stepname">手順2：テープから取り込む</div>
+    <p>手順1で録ったテープを再生して、その音をiPhoneで録り直します。これが「テープのギター」になります。</p>
+    <ol class="steps">
+      <li>テープを最初まで巻き戻してください。</li>
+      <li>プレーヤーの再生ボタンを押す前に、下の「録音をはじめる」を押してください。</li>
+      <li>プレーヤーの再生ボタンを押してください。スピーカーの音をiPhoneに近づけてください。</li>
+      <li>演奏が終わったら、プレーヤーの停止ボタンと、下のボタン（アプリの録音停止）を押してください。</li>
+    </ol>
+    <button type="button" id="rec2Btn">録音をはじめる（テープのギター）</button>
+    <div class="bigtime" id="rec2Time">00:00</div>
+    <p class="status" id="rec2Status">まだ録っていません。</p>
+    <p class="status" id="track2Status">テープのギター：まだありません</p>
+    <audio id="track2Audio" controls class="hidden" aria-label="テープから取り込んだギターの再生"></audio>
+    <a id="dl2" class="download hidden" href="#" download="tape-guitar">テープのギターを保存する</a>
+    <label class="lab" for="file2">かわりに、録ってある音ファイルを使う（試し用）</label>
+    <input type="file" id="file2" accept="audio/*">
+  </section>
+
+  <!-- 手順3 -->
+  <section class="card" aria-label="手順3 重ね合わせる">
+    <div class="stepname">手順3：重ね合わせる</div>
+    <p>2つの音の「最初の音の立ち上がり（音が鳴りはじめる場所）」をアプリが見つけて、頭をそろえます。テープは速さが少しずれるので、鳴っている長さに合わせてテープ側の速さも自動で直します。</p>
+    <p class="status" id="alignStatus">重ね合わせるには、手順1の「iPhoneのギター」と、手順2の「テープのギター」の両方が必要です。</p>
+    <p>テープの揺れで2つの音がわずかにずれ続けるので、重ねると自然な厚みが出ます。それがこのアプリの音の個性です。調整は下のスライダー1本だけです。</p>
+    <label class="lab" for="tapeAmount">テープの音の量 <span id="tapeAmountVal">半分ずつ</span></label>
+    <input type="range" id="tapeAmount" class="big" min="0" max="100" step="1" value="50" aria-label="テープの音の量。左でiPhoneの音だけ、右でテープの音だけになります">
+    <div class="ends"><span>iPhoneの音だけ</span><span>テープの音だけ</span></div>
+    <button type="button" id="blendPlayBtn">重ねた音を聞く</button>
+    <h3>重ねた音を録る（最終音源になります）</h3>
+    <p>押すと重ねた音が流れ、そのまま録音されます。終わるまで待ってください。途中で止めることもできます。</p>
+    <button type="button" id="blendRecBtn">重ねた音を録る</button>
+    <p class="status" id="blendRecStatus">まだ録っていません。</p>
+    <audio id="blendAudio" controls class="hidden" aria-label="重ねた音の再生"></audio>
+    <a id="blendDownload" class="download hidden" href="#" download="tape-blend">重ねた音を保存する</a>
   </section>
 
   <!-- 作品にする -->
@@ -286,20 +166,12 @@
     <p>最終作品は、YouTubeに上げられる「動画ファイル」にします。音に合わせて、カセットの絵（回るリール、作品タイトル、経過時間）が動く映像を付けます。動画の形式はMP4かWebMで、どちらもYouTubeにそのまま上げられます。</p>
 
     <label class="lab" for="workTitle">作品タイトル</label>
-    <input type="text" id="workTitle" placeholder="例：雨の日のテープミックス">
+    <input type="text" id="workTitle" placeholder="例：テープとギター">
     <label class="lab" for="workTitleEn">英語のタイトル（あれば。なければ自動で付けます）</label>
-    <input type="text" id="workTitleEn" placeholder="例：Rainy Day Tape Mix">
+    <input type="text" id="workTitleEn" placeholder="例：Guitar Through a Cassette Tape">
 
-    <h3>最終音源を選ぶ</h3>
-    <div class="radios" role="radiogroup" aria-label="最終音源の選び方">
-      <label><input type="radio" name="finalSrc" value="mix" checked> ミックス録音（上の「ミックスを録る」で録った音）</label>
-      <label><input type="radio" name="finalSrc" value="mic"> テープから取り込み直した音（デッキAのマイク録音）</label>
-    </div>
-    <div id="micCaptureWrap" class="hidden">
-      <label class="lab" for="micCaptureSelect">取り込んだ音を選ぶ</label>
-      <select id="micCaptureSelect"></select>
-    </div>
-    <p class="status" id="finalStatus">まだ最終音源がありません。先に「ミックスを録る」で録音するか、デッキAで「マイクでテープを録る」でテープを取り込んでください。</p>
+    <h3>最終音源（重ねた音）</h3>
+    <p class="status" id="finalStatus">まだ最終音源がありません。先に手順3で「重ねた音を録る」を押して、重ねた音を録ってください。</p>
 
     <h3>映像（サムネイルにもなります）</h3>
     <canvas id="workCanvas" class="workcanvas" width="1280" height="720" aria-label="作品の映像。カセットの絵が表示されます"></canvas>
@@ -313,7 +185,7 @@
     <button type="button" id="stopVideoBtn" class="danger" disabled>動画作りを止める（ここまでの長さで完成にします）</button>
     <p class="status" id="videoStatus">まだ動画は作っていません。</p>
     <p class="status" id="videoProgress"></p>
-    <a id="videoDownload" class="download hidden" href="#" download="tape-mix-video">動画ファイルを保存する</a>
+    <a id="videoDownload" class="download hidden" href="#" download="tape-video">動画ファイルを保存する</a>
 
     <div id="workFallback" class="hidden">
       <h3>この端末では動画を直接作れません</h3>
@@ -322,7 +194,7 @@
     </div>
 
     <h3>YouTube用テキスト（タイトルと説明文）</h3>
-    <p>下のボタンで作ると、1行目がそのままYouTubeのタイトルになります（英語を併記します）。目次があれば説明文に入ります。文章は自由に直せます。</p>
+    <p>下のボタンで作ると、1行目がそのままYouTubeのタイトルになります（英語を併記します）。文章は自由に直せます。</p>
     <button type="button" id="ytGenBtn" class="secondary">YouTube用テキストを作る</button>
     <label class="lab" for="ytText">タイトルと説明文</label>
     <textarea id="ytText" rows="10" aria-label="YouTube用タイトルと説明文"></textarea>
@@ -332,11 +204,11 @@
   </section>
 
   <div class="privacy">
-    <p><strong>音とデータについて：</strong>このアプリの音は外のサーバーに送られません。マイクで録った音、混ぜた音、目次は、すべてこの端末の中だけで扱われます。</p>
-    <p>画面を消すと音やタイマーが止まることがあります。使っている間は画面をつけたままにしてください。</p>
+    <p><strong>音とデータについて：</strong>このアプリの音は外のサーバーに送られません。マイクで録った音、重ねた音は、すべてこの端末の中だけで扱われます。</p>
+    <p>画面を消すと音や録音が止まることがあります。使っている間は画面をつけたままにしてください。</p>
   </div>
 
-  <p class="note">テープ・ミキサー 試作v2（実物のプレーヤーでの確認はこれからです）</p>
+  <p class="note">テープ・ミキサー 試作v3（実物のプレーヤーとiPhoneでの確認はこれからです）</p>
 </main>
 
 <script id="core-logic">
@@ -347,67 +219,129 @@ var TapeCore = (function(){
     if (v > max) return max;
     return v;
   }
-  // Equal-power crossfade: x=0 -> A only, x=1 -> B only, x=0.5 -> both at about 0.707.
-  function crossfadeGains(x){
-    x = clamp(x, 0, 1);
-    var a = Math.cos(x * Math.PI / 2);
-    var b = Math.cos((1 - x) * Math.PI / 2);
-    return [a, b];
-  }
-  // Wow/flutter depth as a fraction of playback rate (0 at new tape).
-  function wowDepth(age){
-    age = clamp(age, 0, 100);
-    return (age / 100) * 0.05;
-  }
-  // Wow LFO speed in Hz.
-  function wowRate(age){
-    age = clamp(age, 0, 100);
-    return 0.4 + (age / 100) * 1.6;
-  }
-  // Hiss gain 0..0.10, grows faster near the old end.
-  function hissLevel(age){
-    age = clamp(age, 0, 100);
-    var t = age / 100;
-    return t * t * 0.10;
-  }
-  // Lowpass frequency: 18000 Hz (new) down to 2500 Hz (old), exponential.
-  function lowpassFreq(age){
-    age = clamp(age, 0, 100);
-    var t = age / 100;
-    return Math.round(18000 * Math.pow(2500 / 18000, t));
-  }
-  // Waveshaper drive amount 1..25.
-  function driveAmount(age){
-    age = clamp(age, 0, 100);
-    return 1 + (age / 100) * 24;
-  }
-  // Tape-stop: rate multiplier after t seconds of stopping (starts at 1, eases to 0).
-  function tapeStopRate(t, dur){
-    if (t <= 0) return 1;
-    if (t >= dur) return 0;
-    var k = 1 - (t / dur);
-    return k * k;
-  }
   function formatTime(sec){
     sec = Math.max(0, Math.floor(sec));
     var m = Math.floor(sec / 60);
     var s = sec % 60;
     return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
   }
-  function crossLabel(x){
-    if (x <= 0.02) return "デッキAだけ";
-    if (x >= 0.98) return "デッキBだけ";
-    if (x >= 0.42 && x <= 0.58) return "真ん中（両方同じ）";
-    if (x < 0.5) return "デッキA寄り";
-    return "デッキB寄り";
+
+  /* ---------- Alignment: onset / sounding length / rate ---------- */
+  // Average several channels (arrays of samples) into one mono array.
+  function downmix(channels){
+    if (!channels || !channels.length) return new Float32Array(0);
+    var len = 0, i, j;
+    for (i = 0; i < channels.length; i++) len = Math.max(len, channels[i].length);
+    var out = new Float32Array(len);
+    for (i = 0; i < channels.length; i++){
+      var d = channels[i];
+      for (j = 0; j < d.length; j++) out[j] += d[j] / channels.length;
+    }
+    return out;
   }
-  // File base name from a work title: unsafe characters removed, fallback when empty.
+  function peakAbs(data){
+    var p = 0;
+    for (var i = 0; i < data.length; i++){
+      var a = Math.abs(data[i]);
+      if (a > p) p = a;
+    }
+    return p;
+  }
+  // Analysis frame: 5 ms of samples (at least 1).
+  function frameSize(sampleRate){
+    return Math.max(1, Math.round(sampleRate * 0.005));
+  }
+  function framePeak(data, start, size){
+    var p = 0;
+    var end = Math.min(data.length, start + size);
+    for (var i = start; i < end; i++){
+      var a = Math.abs(data[i]);
+      if (a > p) p = a;
+    }
+    return p;
+  }
+  // First time (seconds) the sound rises above ratio * peak. -1 when silent.
+  function detectOnset(data, sampleRate, ratio){
+    if (!data || !data.length || !sampleRate) return -1;
+    var peak = peakAbs(data);
+    if (peak <= 0.0001) return -1;
+    var thr = peak * (typeof ratio === "number" ? ratio : 0.2);
+    var fs = frameSize(sampleRate);
+    for (var i = 0; i < data.length; i += fs){
+      if (framePeak(data, i, fs) >= thr) return i / sampleRate;
+    }
+    return -1;
+  }
+  // End time (seconds) of the last sound above ratio * peak. -1 when silent.
+  function detectEnd(data, sampleRate, ratio){
+    if (!data || !data.length || !sampleRate) return -1;
+    var peak = peakAbs(data);
+    if (peak <= 0.0001) return -1;
+    var thr = peak * (typeof ratio === "number" ? ratio : 0.2);
+    var fs = frameSize(sampleRate);
+    var lastStart = Math.floor((data.length - 1) / fs) * fs;
+    for (var i = lastStart; i >= 0; i -= fs){
+      if (framePeak(data, i, fs) >= thr) return Math.min(data.length, i + fs) / sampleRate;
+    }
+    return -1;
+  }
+  // { onset, end, length, peak } in seconds; onset/end are -1 when silent.
+  function analyzeTrack(data, sampleRate){
+    var onset = detectOnset(data, sampleRate);
+    var end = detectEnd(data, sampleRate);
+    var length = (onset >= 0 && end > onset) ? (end - onset) : 0;
+    return { onset: onset, end: end, length: length, peak: peakAbs(data || []) };
+  }
+  // Playback rate for the tape track so its sounding length matches the direct track.
+  // rate = tapeLength / directLength, clamped to a sane 0.8..1.25. 1 when unknown.
+  function rateCorrection(tapeLength, directLength){
+    if (!(tapeLength > 0) || !(directLength > 0)) return 1;
+    return clamp(tapeLength / directLength, 0.8, 1.25);
+  }
+  // Full alignment result from two mono sample arrays.
+  function computeAlignment(tapeData, tapeSr, directData, directSr){
+    var t = analyzeTrack(tapeData, tapeSr);
+    var d = analyzeTrack(directData, directSr);
+    var ok = t.onset >= 0 && d.onset >= 0 && t.length > 0 && d.length > 0;
+    return {
+      ok: ok,
+      tapeOnset: t.onset, tapeEnd: t.end, tapeLength: t.length,
+      directOnset: d.onset, directEnd: d.end, directLength: d.length,
+      rate: ok ? rateCorrection(t.length, d.length) : 1
+    };
+  }
+  // Plain-words explanation of the speed correction.
+  function driftText(rate){
+    var pct = Math.abs(rate - 1) * 100;
+    var p = (Math.round(pct * 10) / 10).toFixed(1);
+    if (pct < 0.05) return "テープとiPhoneの速さは、ほぼ同じでした。";
+    if (rate > 1) return "テープの方が " + p + "% 長かった（遅かった）ので、その分だけ速めて合わせました。";
+    return "テープの方が " + p + "% 短かった（速かった）ので、その分だけゆっくりにして合わせました。";
+  }
+
+  /* ---------- Blend gains ---------- */
+  // s = tape amount 0..1. Returns [directGain, tapeGain], equal power.
+  function blendGains(s){
+    s = clamp(s, 0, 1);
+    var direct = Math.cos(s * Math.PI / 2);
+    var tape = Math.sin(s * Math.PI / 2);
+    return [direct, tape];
+  }
+  function blendLabel(s){
+    if (s <= 0.02) return "iPhoneの音だけ";
+    if (s >= 0.98) return "テープの音だけ";
+    if (s >= 0.42 && s <= 0.58) return "半分ずつ";
+    if (s < 0.5) return "iPhoneの音が多め";
+    return "テープの音が多め";
+  }
+
+  /* ---------- File names ---------- */
   function fileBase(title){
     var s = String(title == null ? "" : title);
     s = s.replace(/[\\\/:*?"<>|]/g, " ");
     s = s.replace(/\s+/g, " ").trim();
     s = s.replace(/[. ]+$/, "");
-    if (!s) s = "無題のテープミックス";
+    if (!s) s = "無題のテープギター";
     if (s.length > 40) s = s.slice(0, 40);
     return s;
   }
@@ -420,12 +354,17 @@ var TapeCore = (function(){
     return "webm";
   }
   function videoFileName(title, mime){
-    return fileBase(title) + "_テープミックス." + extForMime(mime);
+    return fileBase(title) + "_テープギター動画." + extForMime(mime);
   }
   function audioFileName(title, mime){
     var e = extForMime(mime);
     if (e === "mp4") e = "m4a";
     return fileBase(title) + "_最終音源." + e;
+  }
+  function blendFileName(title, mime){
+    var e = extForMime(mime);
+    if (e === "mp4") e = "m4a";
+    return fileBase(title || "重ねた音") + "_重ねた音." + e;
   }
   function thumbFileName(title){
     return fileBase(title) + "_サムネイル.png";
@@ -457,45 +396,40 @@ var TapeCore = (function(){
     var a = (Math.max(0, sec) / 1.6) * Math.PI * 2;
     return a % (Math.PI * 2);
   }
-  // Copy-ready YouTube title line (Japanese + English) + description + index + hashtags.
-  function buildYouTubeText(title, titleEn, index){
+  // Copy-ready YouTube title line (Japanese + English) + description + hashtags.
+  function buildYouTubeText(title, titleEn){
     var t = String(title == null ? "" : title).trim();
-    if (!t) t = "無題のテープミックス";
+    if (!t) t = "無題のテープギター";
     var en = String(titleEn == null ? "" : titleEn).trim();
-    if (!en) en = "Cassette Tape Mix";
+    if (!en) en = "Guitar Through a Cassette Tape";
     var lines = [];
     lines.push(t + "（" + en + "）");
     lines.push("");
-    lines.push("実物のカセットテープと、アプリ「テープ・ミキサー」で作ったミックスです。");
-    lines.push("一度テープにダビングして、本物のテープのノイズや音程の揺れをつけました。");
-    var list = Array.isArray(index) ? index : [];
-    if (list.length){
-      lines.push("");
-      lines.push("目次：");
-      for (var i = 0; i < list.length; i++){
-        var memo = String(list[i].memo == null ? "" : list[i].memo).trim();
-        lines.push(formatTime(list[i].t) + " " + (memo || "（メモなし）"));
-      }
-    }
+    lines.push("エレキギターを、実物のカセットテープとiPhoneで同時に録音しました。");
+    lines.push("テープを再生して取り込み直した音と、iPhoneで直接録った音を、アプリ「テープ・ミキサー」で重ねています。");
+    lines.push("テープの揺れで2つの音がわずかにずれる、その厚みがこの音の個性です。");
     lines.push("");
-    lines.push("#カセットテープ #テープミックス #ローファイ #CassetteTape #TapeMix");
+    lines.push("#カセットテープ #エレキギター #ローファイ #CassetteTape #ElectricGuitar");
     return lines.join("\n");
   }
   return {
     clamp: clamp,
-    crossfadeGains: crossfadeGains,
-    wowDepth: wowDepth,
-    wowRate: wowRate,
-    hissLevel: hissLevel,
-    lowpassFreq: lowpassFreq,
-    driveAmount: driveAmount,
-    tapeStopRate: tapeStopRate,
     formatTime: formatTime,
-    crossLabel: crossLabel,
+    downmix: downmix,
+    peakAbs: peakAbs,
+    detectOnset: detectOnset,
+    detectEnd: detectEnd,
+    analyzeTrack: analyzeTrack,
+    rateCorrection: rateCorrection,
+    computeAlignment: computeAlignment,
+    driftText: driftText,
+    blendGains: blendGains,
+    blendLabel: blendLabel,
     fileBase: fileBase,
     extForMime: extForMime,
     videoFileName: videoFileName,
     audioFileName: audioFileName,
+    blendFileName: blendFileName,
     thumbFileName: thumbFileName,
     pickVideoMime: pickVideoMime,
     tapeRadii: tapeRadii,
@@ -511,355 +445,23 @@ if (typeof module !== "undefined" && module.exports){ module.exports = TapeCore;
 var C = window.TapeCore;
 function el(id){ return document.getElementById(id); }
 
-/* ---------- Audio engine ---------- */
+/* ---------- Audio context ---------- */
 var ctx = null;
-var masterGain = null, tapeBus = null, shaperNode = null, filterNode = null;
-var hissGain = null, streamDest = null;
-var ageValue = 40;
-
-function makeDriveCurve(k){
-  var n = 1024, curve = new Float32Array(n), i, x;
-  for (i = 0; i < n; i++){
-    x = (i * 2) / n - 1;
-    curve[i] = Math.tanh(k * x) / Math.tanh(k);
-  }
-  return curve;
-}
-
+var outGain = null, streamDest = null;
 function ensureCtx(){
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC){ alert("このブラウザでは音が出せませんでした。Safariで開いてください。"); return null; }
   ctx = new AC();
-
-  tapeBus = ctx.createGain(); tapeBus.gain.value = 1;
-  shaperNode = ctx.createWaveShaper(); shaperNode.curve = makeDriveCurve(C.driveAmount(ageValue));
-  shaperNode.oversample = "2x";
-  filterNode = ctx.createBiquadFilter(); filterNode.type = "lowpass";
-  filterNode.frequency.value = C.lowpassFreq(ageValue);
-  filterNode.Q.value = 0.4;
-  masterGain = ctx.createGain(); masterGain.gain.value = 0.9;
-
-  tapeBus.connect(shaperNode); shaperNode.connect(filterNode); filterNode.connect(masterGain);
-  masterGain.connect(ctx.destination);
+  outGain = ctx.createGain(); outGain.gain.value = 0.9;
+  outGain.connect(ctx.destination);
   try {
     streamDest = ctx.createMediaStreamDestination();
-    masterGain.connect(streamDest);
+    outGain.connect(streamDest);
   } catch(e){ streamDest = null; }
-
-  // Hiss: looping white-noise buffer into the tape bus.
-  var len = ctx.sampleRate * 2;
-  var nbuf = ctx.createBuffer(1, len, ctx.sampleRate);
-  var nd = nbuf.getChannelData(0);
-  var seed = 22222;
-  for (var i = 0; i < len; i++){
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    nd[i] = (seed / 1073741824) - 1;
-  }
-  var nsrc = ctx.createBufferSource(); nsrc.buffer = nbuf; nsrc.loop = true;
-  hissGain = ctx.createGain(); hissGain.gain.value = C.hissLevel(ageValue);
-  nsrc.connect(hissGain); hissGain.connect(tapeBus);
-  nsrc.start();
-
-  decks.A.gainNode = ctx.createGain(); decks.A.gainNode.gain.value = 0.8;
-  decks.B.gainNode = ctx.createGain(); decks.B.gainNode.gain.value = 0.8;
-  decks.A.crossNode = ctx.createGain();
-  decks.B.crossNode = ctx.createGain();
-  decks.A.gainNode.connect(decks.A.crossNode); decks.A.crossNode.connect(tapeBus);
-  decks.B.gainNode.connect(decks.B.crossNode); decks.B.crossNode.connect(tapeBus);
-  applyCross();
   return ctx;
 }
-
-function applyAge(){
-  ageValue = parseInt(el("age").value, 10);
-  el("ageVal").textContent = ageValue;
-  if (!ctx) return;
-  var now = ctx.currentTime;
-  if (hissGain) hissGain.gain.setTargetAtTime(C.hissLevel(ageValue), now, 0.1);
-  if (filterNode) filterNode.frequency.setTargetAtTime(C.lowpassFreq(ageValue), now, 0.1);
-  if (shaperNode) shaperNode.curve = makeDriveCurve(C.driveAmount(ageValue));
-  ["A","B"].forEach(function(k){
-    var d = decks[k];
-    if (d.playing && d.lfoGain && d.source){
-      d.lfoGain.gain.setTargetAtTime(C.wowDepth(ageValue) * d.speed, now, 0.1);
-      if (d.lfo) d.lfo.frequency.setTargetAtTime(C.wowRate(ageValue), now, 0.1);
-    }
-  });
-}
-
-function applyCross(){
-  var x = parseInt(el("cross").value, 10) / 100;
-  el("crossVal").textContent = C.crossLabel(x);
-  if (!ctx) return;
-  var g = C.crossfadeGains(x);
-  decks.A.crossNode.gain.setTargetAtTime(g[0], ctx.currentTime, 0.03);
-  decks.B.crossNode.gain.setTargetAtTime(g[1], ctx.currentTime, 0.03);
-}
-
-/* ---------- Demo loop generation (pure sample synthesis) ---------- */
-function makeDemoA(c){
-  var sr = c.sampleRate, dur = 8, buf = c.createBuffer(2, sr * dur, sr);
-  var chords = [
-    [110.00, 130.81, 164.81, 220.00],
-    [87.31, 110.00, 130.81, 174.61],
-    [130.81, 164.81, 196.00, 261.63],
-    [98.00, 123.47, 146.83, 196.00]
-  ];
-  var melody = [440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440,
-                523.25, 659.25, 783.99, 659.25, 493.88, 587.33, 493.88, 392.00];
-  var ch, d, i, t, ci, chord, local, env, mi, mlocal, menv, v, f;
-  for (ch = 0; ch < 2; ch++){
-    d = buf.getChannelData(ch);
-    for (i = 0; i < d.length; i++){
-      t = i / sr;
-      ci = Math.floor(t / 2) % 4; chord = chords[ci]; local = t - Math.floor(t / 2) * 2;
-      env = Math.sin(Math.PI * Math.min(local / 2, 1)) * 0.7 + 0.3;
-      v = 0;
-      for (f = 0; f < chord.length; f++){
-        v += Math.sin(2 * Math.PI * chord[f] * t) * 0.055 * env;
-        v += Math.sin(2 * Math.PI * chord[f] * 2 * t) * 0.015 * env;
-      }
-      mi = Math.floor(t / 0.5) % 16; mlocal = t - Math.floor(t / 0.5) * 0.5;
-      menv = Math.max(0, 1 - mlocal / 0.5);
-      v += Math.sin(2 * Math.PI * melody[mi] * t) * 0.16 * menv * menv;
-      v += Math.sin(2 * Math.PI * melody[mi] * 2 * t) * 0.05 * menv;
-      d[i] = v;
-    }
-  }
-  return buf;
-}
-
-function makeDemoB(c){
-  var sr = c.sampleRate, dur = 8, buf = c.createBuffer(2, sr * dur, sr);
-  var bassNotes = [55, 55, 82.41, 55, 65.41, 65.41, 98.00, 73.42,
-                   55, 55, 82.41, 55, 87.31, 82.41, 73.42, 49.00];
-  var seed = 987654321;
-  function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return (seed / 1073741824) - 1; }
-  var noise = new Float32Array(sr * dur);
-  for (var n = 0; n < noise.length; n++) noise[n] = rnd();
-  var ch, d, i, t, step, slocal, v, bi, blocal, benv, kf, kenv;
-  for (ch = 0; ch < 2; ch++){
-    d = buf.getChannelData(ch);
-    for (i = 0; i < d.length; i++){
-      t = i / sr; v = 0;
-      // Kick on steps 0,8,16,24 (every 2 seconds of 0.25s steps -> strong beats)
-      step = Math.floor(t / 0.5); slocal = t - step * 0.5;
-      if (step % 2 === 0){
-        kf = 120 - 80 * Math.min(slocal / 0.12, 1);
-        kenv = Math.max(0, 1 - slocal / 0.25);
-        v += Math.sin(2 * Math.PI * kf * slocal) * 0.5 * kenv * kenv;
-      }
-      // Snare-ish noise on steps 2,6,10,... (offset beats)
-      if (step % 4 === 2){
-        var senv = Math.max(0, 1 - slocal / 0.15);
-        v += noise[i] * 0.16 * senv;
-      }
-      // Hat noise on every 0.25s offbeat
-      var hstep = Math.floor(t / 0.25), hlocal = t - hstep * 0.25;
-      if (hstep % 2 === 1){
-        var henv = Math.max(0, 1 - hlocal / 0.05);
-        v += noise[i] * 0.07 * henv;
-      }
-      // Bass line, one note per 0.5s
-      bi = step % 16; blocal = slocal;
-      benv = Math.min(blocal / 0.02, 1) * Math.max(0.4, 1 - blocal / 0.6);
-      v += Math.sin(2 * Math.PI * bassNotes[bi] * t) * 0.30 * benv;
-      v += Math.sin(2 * Math.PI * bassNotes[bi] * 2 * t) * 0.08 * benv;
-      d[i] = v;
-    }
-  }
-  return buf;
-}
-
-/* ---------- Decks ---------- */
-var decks = {
-  A: { buffer:null, source:null, lfo:null, lfoGain:null, gainNode:null, crossNode:null,
-       playing:false, speed:1, kind:"demo" },
-  B: { buffer:null, source:null, lfo:null, lfoGain:null, gainNode:null, crossNode:null,
-       playing:false, speed:1, kind:"demo" }
-};
-
-function deckBuffer(k){
-  var d = decks[k];
-  if (d.buffer) return d.buffer;
-  if (d.kind === "demo"){
-    d.buffer = (k === "A") ? makeDemoA(ctx) : makeDemoB(ctx);
-    return d.buffer;
-  }
-  return null;
-}
-
-function setPlayUI(k){
-  var d = decks[k];
-  el("play" + k).textContent = d.playing ? ("デッキ" + k + "を止める") : ("デッキ" + k + "を再生する");
-  el("playStatus" + k).innerHTML = d.playing ? "<strong>再生中です</strong>" : "止まっています";
-  var reel = el("reel" + k);
-  if (d.playing){ reel.classList.add("spinning"); } else { reel.classList.remove("spinning"); }
-}
-
-function playDeck(k){
-  if (!ensureCtx()) return;
-  var d = decks[k];
-  var buf = deckBuffer(k);
-  if (!buf){
-    el("srcStatus" + k).textContent = "音のもとがまだありません。ファイルを選ぶか、マイクで録ってください。";
-    return;
-  }
-  stopDeckNow(k);
-  var src = ctx.createBufferSource();
-  src.buffer = buf; src.loop = true;
-  src.playbackRate.value = d.speed;
-  var lfo = ctx.createOscillator(); lfo.type = "sine";
-  lfo.frequency.value = C.wowRate(ageValue);
-  var lfoGain = ctx.createGain();
-  lfoGain.gain.value = C.wowDepth(ageValue) * d.speed;
-  lfo.connect(lfoGain); lfoGain.connect(src.playbackRate);
-  src.connect(d.gainNode);
-  src.start(); lfo.start();
-  d.source = src; d.lfo = lfo; d.lfoGain = lfoGain; d.playing = true;
-  setPlayUI(k);
-}
-
-function stopDeckNow(k){
-  var d = decks[k];
-  if (d.source){ try { d.source.stop(); } catch(e){} try { d.source.disconnect(); } catch(e){} d.source = null; }
-  if (d.lfo){ try { d.lfo.stop(); } catch(e){} try { d.lfo.disconnect(); } catch(e){} d.lfo = null; d.lfoGain = null; }
-  d.playing = false;
-}
-
-// Tape-stop: rate ramps down over 0.7s, then the source stops.
-function stopDeckTape(k){
-  var d = decks[k];
-  if (!d.playing || !d.source){ d.playing = false; setPlayUI(k); return; }
-  var src = d.source, lfo = d.lfo;
-  var now = ctx.currentTime, dur = 0.7;
-  try {
-    src.playbackRate.cancelScheduledValues(now);
-    src.playbackRate.setValueAtTime(Math.max(src.playbackRate.value, 0.02), now);
-    // Sample the core easing curve into the ramp.
-    var steps = 14, i, tt;
-    for (i = 1; i <= steps; i++){
-      tt = (dur * i) / steps;
-      src.playbackRate.linearRampToValueAtTime(Math.max(0.02, d.speed * C.tapeStopRate(tt, dur)), now + tt);
-    }
-    src.stop(now + dur + 0.05);
-  } catch(e){}
-  if (lfo){ try { lfo.stop(now + dur + 0.05); } catch(e){} }
-  d.source = null; d.lfo = null; d.lfoGain = null; d.playing = false;
-  setTimeout(function(){ setPlayUI(k); }, 60);
-  el("playStatus" + k).textContent = "テープが止まるように、ゆっくり止まっています…";
-  setTimeout(function(){ if (!decks[k].playing) setPlayUI(k); }, dur * 1000 + 120);
-}
-
-function toggleDeck(k){
-  if (decks[k].playing){ stopDeckTape(k); } else { playDeck(k); }
-}
-</script>
-
-<script>
-"use strict";
-/* ---------- Control wiring ---------- */
-function setupDeck(k){
-  el("play" + k).addEventListener("click", function(){ toggleDeck(k); });
-  el("speed" + k).addEventListener("input", function(){
-    var d = decks[k];
-    d.speed = parseFloat(this.value);
-    el("speed" + k + "Val").textContent = d.speed.toFixed(2) + "倍";
-    if (ctx && d.playing && d.source){
-      d.source.playbackRate.setTargetAtTime(d.speed, ctx.currentTime, 0.03);
-      if (d.lfoGain) d.lfoGain.gain.setTargetAtTime(C.wowDepth(ageValue) * d.speed, ctx.currentTime, 0.05);
-    }
-  });
-  el("vol" + k).addEventListener("input", function(){
-    if (ctx && decks[k].gainNode) decks[k].gainNode.gain.setTargetAtTime(parseInt(this.value, 10) / 100, ctx.currentTime, 0.03);
-  });
-  var radios = document.querySelectorAll("input[name='src" + k + "']");
-  radios.forEach(function(r){
-    r.addEventListener("change", function(){
-      if (!this.checked) return;
-      var d = decks[k];
-      stopDeckNow(k); setPlayUI(k);
-      d.kind = this.value; d.buffer = null;
-      el("fileArea" + k).classList.toggle("hidden", this.value !== "file");
-      if (k === "A") el("micAreaA").classList.toggle("hidden", this.value !== "mic");
-      var label = this.value === "demo" ? "お試しループ" : (this.value === "file" ? "自分の音ファイル（まだ選んでいません）" : "マイクで録ったテープの音（まだ録っていません）");
-      el("srcStatus" + k).textContent = "音のもと：" + label;
-    });
-  });
-  el("file" + k).addEventListener("change", function(){
-    var file = this.files && this.files[0];
-    if (!file) return;
-    if (!ensureCtx()) return;
-    var d = decks[k];
-    el("srcStatus" + k).textContent = "ファイルを読み込んでいます…";
-    file.arrayBuffer().then(function(ab){
-      return ctx.decodeAudioData(ab);
-    }).then(function(buf){
-      stopDeckNow(k); setPlayUI(k);
-      d.buffer = buf; d.kind = "file";
-      el("srcStatus" + k).textContent = "音のもと：自分の音ファイル「" + file.name + "」";
-    }).catch(function(){
-      el("srcStatus" + k).textContent = "そのファイルは読み込めませんでした。別の音ファイルで試してください。";
-    });
-  });
-}
-setupDeck("A"); setupDeck("B");
-el("micAreaA").classList.add("hidden");
-
-el("cross").addEventListener("input", function(){ if (ctx) applyCross(); else { el("crossVal").textContent = C.crossLabel(parseInt(this.value, 10) / 100); } });
-el("age").addEventListener("input", applyAge);
-el("reduceMotion").addEventListener("change", function(){
-  document.body.classList.toggle("reduce-motion", this.checked);
-});
-
-/* ---------- Mic capture for Deck A ---------- */
-var micRecorder = null, micChunks = [], micStream = null;
-el("micBtnA").addEventListener("click", function(){
-  if (micRecorder && micRecorder.state === "recording"){
-    micRecorder.stop();
-    el("micBtnA").textContent = "マイク録音をはじめる";
-    el("micStatusA").textContent = "録音を止めました。音を整えています…";
-    return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    el("micStatusA").textContent = "このブラウザではマイクが使えませんでした。Safariで開き直してください。";
-    return;
-  }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
-    micStream = stream; micChunks = [];
-    try { micRecorder = new MediaRecorder(stream); }
-    catch(e){
-      el("micStatusA").textContent = "この端末ではマイク録音ができませんでした。";
-      stream.getTracks().forEach(function(t){ t.stop(); });
-      return;
-    }
-    micRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) micChunks.push(ev.data); };
-    micRecorder.onstop = function(){
-      if (micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
-      var blob = new Blob(micChunks, { type: micRecorder.mimeType || "audio/mp4" });
-      if (typeof registerTapeCapture === "function") registerTapeCapture(blob, blob.type);
-      if (!ensureCtx()) return;
-      blob.arrayBuffer().then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(buf){
-        stopDeckNow("A"); setPlayUI("A");
-        decks.A.buffer = buf; decks.A.kind = "mic";
-        el("micStatusA").innerHTML = "<strong>テープの音が録れました。</strong>デッキAの再生ボタンでループ再生できます。";
-        el("srcStatusA").textContent = "音のもと：マイクで録ったテープの音";
-      }).catch(function(){
-        el("micStatusA").textContent = "録った音を読み込めませんでした。もう一度試してください。";
-      });
-    };
-    micRecorder.start();
-    el("micBtnA").textContent = "マイク録音を止める";
-    el("micStatusA").innerHTML = "<strong>録音中です。</strong>プレーヤーのスピーカーをスマホに近づけてください。止める時はもう一度押してください。";
-  }).catch(function(){
-    el("micStatusA").textContent = "マイクの使用が許可されませんでした。設定でマイクを許可してから試してください。";
-  });
-});
-
-/* ---------- Mix recording ---------- */
-var mixRecorder = null, mixChunks = [], lastMixUrl = null;
-function pickMime(){
+function pickAudioMime(){
   if (typeof MediaRecorder === "undefined") return "";
   var cands = ["audio/webm", "audio/mp4", "audio/ogg", ""];
   for (var i = 0; i < cands.length; i++){
@@ -867,221 +469,319 @@ function pickMime(){
   }
   return "";
 }
-el("recMixBtn").addEventListener("click", function(){
-  if (!ensureCtx()) return;
-  if (!streamDest || typeof MediaRecorder === "undefined"){
-    el("mixStatus").textContent = "この端末ではミックス録音ができませんでした。ダビング・モードでデッキを直接流す方法は使えます。";
-    return;
-  }
-  mixChunks = [];
-  try { mixRecorder = new MediaRecorder(streamDest.stream, pickMime() ? { mimeType: pickMime() } : undefined); }
-  catch(e){
-    el("mixStatus").textContent = "ミックス録音をはじめられませんでした。";
-    return;
-  }
-  mixRecorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) mixChunks.push(ev.data); };
-  mixRecorder.onstop = function(){
-    var type = mixRecorder.mimeType || "audio/webm";
-    var blob = new Blob(mixChunks, { type: type });
-    if (typeof registerMixRecording === "function") registerMixRecording(blob, type);
-    if (lastMixUrl) URL.revokeObjectURL(lastMixUrl);
-    lastMixUrl = URL.createObjectURL(blob);
-    var ext = type.indexOf("mp4") >= 0 ? "m4a" : (type.indexOf("ogg") >= 0 ? "ogg" : "webm");
-    var audio = el("mixAudio");
-    audio.src = lastMixUrl; audio.classList.remove("hidden");
-    var dl = el("mixDownload");
-    dl.href = lastMixUrl; dl.setAttribute("download", "tape-mix." + ext);
-    dl.classList.remove("hidden");
-    el("mixStatus").innerHTML = "<strong>ミックスが録れました。</strong>下で聞き返したり、保存したりできます。";
-    el("recMixBtn").disabled = false; el("stopMixBtn").disabled = true;
-  };
-  mixRecorder.start();
-  el("mixStatus").innerHTML = "<strong>録音中です。</strong>デッキを再生して混ぜてください。";
-  el("recMixBtn").disabled = true; el("stopMixBtn").disabled = false;
-});
-el("stopMixBtn").addEventListener("click", function(){
-  if (mixRecorder && mixRecorder.state === "recording") mixRecorder.stop();
-});
 
-/* ---------- Dubbing mode ---------- */
-var dubTimer = null;
-el("dubBtn").addEventListener("click", function(){
-  if (dubTimer) return;
-  el("dubBtn").disabled = true;
-  var n = 5;
-  el("dubCount").textContent = n;
-  el("dubStatus").textContent = "プレーヤーの録音ボタン（REC）を押しましたか？ 数え終わると音が流れます。";
-  dubTimer = setInterval(function(){
-    n--;
-    if (n > 0){ el("dubCount").textContent = n; return; }
-    clearInterval(dubTimer); dubTimer = null;
-    el("dubCount").textContent = "再生中";
-    el("dubBtn").disabled = false;
-    var audio = el("mixAudio");
-    if (lastMixUrl && audio.src){
-      audio.currentTime = 0;
-      audio.play().then(function(){
-        el("dubStatus").innerHTML = "<strong>録ったミックスを流しています。</strong>終わったらプレーヤーの停止ボタンを押してください。";
-      }).catch(function(){
-        el("dubStatus").textContent = "音を流せませんでした。画面を一度タップしてから、もう一度試してください。";
-      });
-      audio.onended = function(){
-        el("dubCount").textContent = "";
-        el("dubStatus").textContent = "音が終わりました。プレーヤーの停止ボタンを押してください。これでテープに焼けました。";
-      };
-    } else {
-      playDeck("A"); playDeck("B");
-      el("dubStatus").innerHTML = "<strong>両方のデッキを流しています。</strong>終わったらデッキを止めて、プレーヤーの停止ボタンを押してください。";
-    }
-  }, 1000);
-});
+/* ---------- Tracks ---------- */
+var tracks = {
+  direct: { blob: null, type: "", buffer: null, url: null, decodeFailed: false },
+  tape:   { blob: null, type: "", buffer: null, url: null, decodeFailed: false }
+};
+var alignment = null;
 
-/* ---------- Tape companion timer + index ---------- */
-var timerSec = 0, timerRunning = false, timerInt = null, timerLast = null;
-function renderTimer(){ el("timerDisplay").textContent = C.formatTime(timerSec); }
-el("timerStartBtn").addEventListener("click", function(){
-  if (timerRunning){
-    timerRunning = false;
-    if (timerInt) clearInterval(timerInt); timerInt = null;
-    this.textContent = "数えはじめる";
-    return;
-  }
-  timerRunning = true; timerLast = Date.now();
-  this.textContent = "数えるのを止める";
-  timerInt = setInterval(function(){
-    var now = Date.now();
-    timerSec += (now - timerLast) / 1000; timerLast = now;
-    renderTimer();
-  }, 250);
-});
-el("timerResetBtn").addEventListener("click", function(){
-  timerSec = 0; renderTimer();
-});
-
-var INDEX_KEY = "tapeMixerIndexV1";
-function loadIndex(){
-  try { var v = JSON.parse(localStorage.getItem(INDEX_KEY) || "[]"); return Array.isArray(v) ? v : []; }
-  catch(e){ return []; }
+function decodeBlob(blob){
+  if (!ensureCtx()) return Promise.reject(new Error("no ctx"));
+  return blob.arrayBuffer().then(function(ab){ return ctx.decodeAudioData(ab); });
 }
-function saveIndex(list){
-  try { localStorage.setItem(INDEX_KEY, JSON.stringify(list)); } catch(e){}
-}
-function renderIndex(){
-  var list = loadIndex();
-  var ul = el("indexList"); ul.innerHTML = "";
-  list.forEach(function(item, idx){
-    var li = document.createElement("li");
-    var t = document.createElement("span"); t.className = "t"; t.textContent = C.formatTime(item.t);
-    var m = document.createElement("span"); m.className = "m"; m.textContent = item.memo || "（メモなし）";
-    var b = document.createElement("button"); b.type = "button"; b.className = "secondary"; b.textContent = "消す";
-    b.setAttribute("aria-label", C.formatTime(item.t) + " の目次を消す");
-    b.addEventListener("click", function(){
-      var l = loadIndex(); l.splice(idx, 1); saveIndex(l); renderIndex();
-    });
-    li.appendChild(t); li.appendChild(m); li.appendChild(b);
-    ul.appendChild(li);
+function setTrack(which, blob, type){
+  var t = tracks[which];
+  stopBlend();
+  t.blob = blob; t.type = type || (blob && blob.type) || "";
+  t.buffer = null; t.decodeFailed = false;
+  alignment = null;
+  if (t.url) URL.revokeObjectURL(t.url);
+  t.url = URL.createObjectURL(blob);
+  var n = (which === "direct") ? "1" : "2";
+  var audio = el("track" + n + "Audio");
+  audio.src = t.url; audio.classList.remove("hidden");
+  var dl = el("dl" + n);
+  dl.href = t.url;
+  dl.setAttribute("download", which === "direct" ? "iphone-guitar" : "tape-guitar");
+  dl.classList.remove("hidden");
+  el("track" + n + "Status").textContent = (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：録れました。音を読み込んでいます…";
+  refreshAlign();
+  decodeBlob(blob).then(function(buf){
+    if (tracks[which].blob !== blob) return;
+    tracks[which].buffer = buf;
+    el("track" + n + "Status").innerHTML = "<strong>" + (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：できました。</strong>長さは " + C.formatTime(buf.duration) + " です。下の再生ボタンで聞き返せます。";
+    refreshAlign();
+  }).catch(function(){
+    if (tracks[which].blob !== blob) return;
+    tracks[which].decodeFailed = true;
+    el("track" + n + "Status").textContent = (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：録れましたが、音の形を読み込めませんでした。聞き返すことはできますが、重ね合わせはできません。録り直してみてください。";
+    refreshAlign();
   });
-  el("indexStatus").textContent = list.length ? ("目次は " + list.length + " 件あります。") : "目次はまだありません。";
 }
-el("addIndexBtn").addEventListener("click", function(){
-  var list = loadIndex();
-  list.push({ t: Math.floor(timerSec), memo: el("memoInput").value.trim() });
-  list.sort(function(a, b){ return a.t - b.t; });
-  saveIndex(list); renderIndex();
-  el("memoInput").value = "";
+function bufferMono(buf){
+  var chans = [];
+  for (var i = 0; i < buf.numberOfChannels; i++) chans.push(buf.getChannelData(i));
+  return C.downmix(chans);
+}
+function refreshAlign(){
+  var st = el("alignStatus");
+  var d = tracks.direct, t = tracks.tape;
+  if (!d.blob){
+    alignment = null;
+    st.textContent = "重ね合わせるには、手順1の「iPhoneのギター」と、手順2の「テープのギター」の両方が必要です。今は「iPhoneのギター」がまだありません。";
+    return;
+  }
+  if (!t.blob){
+    alignment = null;
+    st.textContent = "「iPhoneのギター」はできました。次は手順2で「テープのギター」を取り込んでください。両方そろうと重ね合わせられます。";
+    return;
+  }
+  if (d.decodeFailed || t.decodeFailed){
+    alignment = null;
+    st.textContent = "どちらかの音の形が読み込めなかったので、重ね合わせられません。録り直してみてください。";
+    return;
+  }
+  if (!d.buffer || !t.buffer){
+    st.textContent = "両方の音がそろいました。音を読み込んでいます…";
+    return;
+  }
+  var res = C.computeAlignment(bufferMono(t.buffer), t.buffer.sampleRate, bufferMono(d.buffer), d.buffer.sampleRate);
+  if (!res.ok){
+    alignment = null;
+    st.textContent = "音の鳴りはじめ（立ち上がり）が見つかりませんでした。静かすぎる録音だと見つけにくいことがあります。もう少し大きな音で録り直してみてください。";
+    return;
+  }
+  alignment = res;
+  st.innerHTML = "<strong>頭をそろえました。</strong>" + C.driftText(res.rate) +
+    "（iPhoneのギターは " + C.formatTime(res.directLength) + "、テープのギターは " + C.formatTime(res.tapeLength) + " 鳴っています）";
+}
+
+/* ---------- Mic recording (steps 1 and 2) ---------- */
+function makeMicRecorder(step){
+  var which = (step === 1) ? "direct" : "tape";
+  var state = { recorder: null, chunks: [], stream: null, startAt: 0, int: null };
+  var btn = el("rec" + step + "Btn");
+  var status = el("rec" + step + "Status");
+  var timeEl = el("rec" + step + "Time");
+  var label = (step === 1) ? "録音をはじめる（iPhoneのギター）" : "録音をはじめる（テープのギター）";
+  function stopTimer(){
+    if (state.int) clearInterval(state.int);
+    state.int = null;
+  }
+  btn.addEventListener("click", function(){
+    if (state.recorder && state.recorder.state === "recording"){
+      state.recorder.stop();
+      btn.textContent = label;
+      status.textContent = "録音を止めました。音を整えています…";
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      status.textContent = "このブラウザではマイクが使えませんでした。Safariで開き直してください。";
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      state.stream = stream; state.chunks = [];
+      try { state.recorder = new MediaRecorder(stream); }
+      catch(e){
+        status.textContent = "この端末ではマイク録音ができませんでした。";
+        stream.getTracks().forEach(function(tr){ tr.stop(); });
+        return;
+      }
+      state.recorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) state.chunks.push(ev.data); };
+      state.recorder.onstop = function(){
+        stopTimer();
+        if (state.stream){ state.stream.getTracks().forEach(function(tr){ tr.stop(); }); state.stream = null; }
+        var blob = new Blob(state.chunks, { type: state.recorder.mimeType || "audio/mp4" });
+        status.innerHTML = "<strong>録れました。</strong>";
+        setTrack(which, blob, blob.type);
+      };
+      state.recorder.start();
+      state.startAt = Date.now();
+      timeEl.textContent = "00:00";
+      stopTimer();
+      state.int = setInterval(function(){
+        timeEl.textContent = C.formatTime((Date.now() - state.startAt) / 1000);
+      }, 250);
+      btn.textContent = "録音を止める";
+      status.innerHTML = (step === 1)
+        ? "<strong>録音中です。</strong>ギターを弾いてください。終わったらもう一度押してください。"
+        : "<strong>録音中です。</strong>プレーヤーの再生ボタンを押してください。終わったらもう一度押してください。";
+    }).catch(function(){
+      status.textContent = "マイクの使用が許可されませんでした。設定でマイクを許可してから試してください。";
+    });
+  });
+}
+makeMicRecorder(1);
+makeMicRecorder(2);
+
+/* ---------- File load (steps 1 and 2) ---------- */
+function setupFile(step){
+  var which = (step === 1) ? "direct" : "tape";
+  el("file" + step).addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    if (!file) return;
+    el("rec" + step + "Status").textContent = "ファイル「" + file.name + "」を読み込みました。";
+    setTrack(which, file, file.type);
+  });
+}
+setupFile(1);
+setupFile(2);
+
+/* ---------- Blend (step 3) ---------- */
+var blend = { playing: false, recording: false, directSrc: null, tapeSrc: null,
+              directGain: null, tapeGain: null, recorder: null, chunks: [], session: 0 };
+function tapeAmountValue(){ return parseInt(el("tapeAmount").value, 10) / 100; }
+function applyBlendLabel(){
+  el("tapeAmountVal").textContent = C.blendLabel(tapeAmountValue());
+}
+el("tapeAmount").addEventListener("input", function(){
+  applyBlendLabel();
+  if (blend.playing && ctx && blend.directGain && blend.tapeGain){
+    var g = C.blendGains(tapeAmountValue());
+    blend.directGain.gain.setTargetAtTime(g[0], ctx.currentTime, 0.03);
+    blend.tapeGain.gain.setTargetAtTime(g[1], ctx.currentTime, 0.03);
+  }
 });
-el("clearIndexBtn").addEventListener("click", function(){
-  saveIndex([]); renderIndex();
+function stopBlend(){
+  if (blend.directSrc){ try { blend.directSrc.onended = null; blend.directSrc.stop(); } catch(e){} try { blend.directSrc.disconnect(); } catch(e){} blend.directSrc = null; }
+  if (blend.tapeSrc){ try { blend.tapeSrc.stop(); } catch(e){} try { blend.tapeSrc.disconnect(); } catch(e){} blend.tapeSrc = null; }
+  blend.playing = false;
+  el("blendPlayBtn").textContent = "重ねた音を聞く";
+  if (blend.recording && blend.recorder && blend.recorder.state === "recording"){
+    blend.recorder.stop();
+  }
+  blend.recording = false;
+  el("blendRecBtn").disabled = false;
+}
+function startBlend(record){
+  if (!alignment || !alignment.ok){
+    el("blendRecStatus").textContent = "まだ重ね合わせの準備ができていません。上の手順3のはじめの文章を確認してください。";
+    return;
+  }
+  if (!ensureCtx()) return;
+  stopBlend();
+  var mySession = ++blend.session;
+  var g = C.blendGains(tapeAmountValue());
+  var dGain = ctx.createGain(); dGain.gain.value = g[0];
+  var tGain = ctx.createGain(); tGain.gain.value = g[1];
+  dGain.connect(outGain); tGain.connect(outGain);
+  var dSrc = ctx.createBufferSource();
+  dSrc.buffer = tracks.direct.buffer;
+  dSrc.connect(dGain);
+  var tSrc = ctx.createBufferSource();
+  tSrc.buffer = tracks.tape.buffer;
+  tSrc.playbackRate.value = alignment.rate;
+  tSrc.connect(tGain);
+  blend.directSrc = dSrc; blend.tapeSrc = tSrc;
+  blend.directGain = dGain; blend.tapeGain = tGain;
+  blend.playing = true;
+  el("blendPlayBtn").textContent = "重ねた音を止める";
+  dSrc.onended = function(){
+    if (blend.session !== mySession) return;
+    var wasRecording = blend.recording;
+    stopBlend();
+    if (!wasRecording) el("blendRecStatus").textContent = "重ねた音が終わりました。";
+  };
+  if (record){
+    if (!streamDest || typeof MediaRecorder === "undefined"){
+      el("blendRecStatus").textContent = "この端末では重ねた音の録音ができませんでした。";
+      stopBlend();
+      return;
+    }
+    blend.chunks = [];
+    try {
+      var mime = pickAudioMime();
+      blend.recorder = mime ? new MediaRecorder(streamDest.stream, { mimeType: mime }) : new MediaRecorder(streamDest.stream);
+    } catch(e){
+      el("blendRecStatus").textContent = "重ねた音の録音をはじめられませんでした。";
+      stopBlend();
+      return;
+    }
+    blend.recorder.ondataavailable = function(ev){ if (ev.data && ev.data.size) blend.chunks.push(ev.data); };
+    blend.recorder.onstop = function(){
+      if (blend.session !== mySession) return;
+      var type = blend.recorder.mimeType || "audio/webm";
+      var blob = new Blob(blend.chunks, { type: type });
+      showBlendRecording(blob, type);
+    };
+    blend.recording = true;
+    el("blendRecBtn").disabled = true;
+    el("blendRecStatus").innerHTML = "<strong>録音中です。</strong>重ねた音が流れています。終わるまで待ってください。";
+    try { blend.recorder.start(); } catch(e){}
+  }
+  var startAt = ctx.currentTime + 0.05;
+  dSrc.start(startAt, alignment.directOnset);
+  tSrc.start(startAt, alignment.tapeOnset);
+}
+var lastBlendUrl = null;
+function showBlendRecording(blob, type){
+  if (lastBlendUrl) URL.revokeObjectURL(lastBlendUrl);
+  lastBlendUrl = URL.createObjectURL(blob);
+  var audio = el("blendAudio");
+  audio.src = lastBlendUrl; audio.classList.remove("hidden");
+  var dl = el("blendDownload");
+  dl.href = lastBlendUrl;
+  dl.setAttribute("download", C.blendFileName(el("workTitle").value, type));
+  dl.classList.remove("hidden");
+  el("blendRecStatus").innerHTML = "<strong>重ねた音が録れました。</strong>これが最終音源です。下の「作品にする」で動画にできます。";
+  if (typeof registerBlendRecording === "function") registerBlendRecording(blob, type);
+}
+el("blendPlayBtn").addEventListener("click", function(){
+  if (blend.playing){ stopBlend(); return; }
+  startBlend(false);
 });
-renderTimer(); renderIndex(); applyAge();
+el("blendRecBtn").addEventListener("click", function(){
+  if (blend.recording){ stopBlend(); return; }
+  startBlend(true);
+});
+
+/* ---------- Misc ---------- */
+el("reduceMotion").addEventListener("change", function(){
+  document.body.classList.toggle("reduce-motion", this.checked);
+});
+applyBlendLabel();
+refreshAlign();
 </script>
 
 <script>
 "use strict";
 /* ---------- 作品にする (YouTube) ---------- */
-var storedMixBlob = null, storedMixType = "";
-var tapeCaptures = []; // {blob, type}
-var finalBuffer = null, finalDuration = 0, finalLoadedKey = "";
+var storedBlendBlob = null, storedBlendType = "";
+var finalBuffer = null, finalDuration = 0;
 var workElapsed = 0;
 var lastFinalAudioUrl = null;
 
-function registerMixRecording(blob, type){
-  storedMixBlob = blob;
-  storedMixType = type || (blob && blob.type) || "";
+function registerBlendRecording(blob, type){
+  storedBlendBlob = blob;
+  storedBlendType = type || (blob && blob.type) || "";
+  finalBuffer = null; finalDuration = 0;
   refreshFinalUI();
-}
-function registerTapeCapture(blob, type){
-  tapeCaptures.push({ blob: blob, type: type || (blob && blob.type) || "" });
-  rebuildCaptureSelect();
-  refreshFinalUI();
-}
-function rebuildCaptureSelect(){
-  var sel = el("micCaptureSelect");
-  sel.innerHTML = "";
-  tapeCaptures.forEach(function(cap, i){
-    var opt = document.createElement("option");
-    opt.value = String(i);
-    opt.textContent = "取り込み " + (i + 1) + " 件目";
-    sel.appendChild(opt);
-  });
-  if (tapeCaptures.length) sel.value = String(tapeCaptures.length - 1);
-}
-function finalSelection(){
-  var list = document.querySelectorAll("input[name='finalSrc']");
-  for (var i = 0; i < list.length; i++){ if (list[i].checked) return list[i].value; }
-  return "mix";
-}
-function selectedFinalBlob(){
-  if (finalSelection() === "mic"){
-    var idx = parseInt(el("micCaptureSelect").value || "0", 10);
-    if (isNaN(idx)) idx = tapeCaptures.length - 1;
-    var cap = tapeCaptures[idx] || tapeCaptures[tapeCaptures.length - 1];
-    return cap ? { blob: cap.blob, type: cap.type, key: "mic" + tapeCaptures.indexOf(cap) } : null;
-  }
-  if (storedMixBlob) return { blob: storedMixBlob, type: storedMixType, key: "mix" };
-  return null;
 }
 function refreshFinalUI(){
-  var hasMix = !!storedMixBlob, hasMic = tapeCaptures.length > 0;
-  el("micCaptureWrap").classList.toggle("hidden", finalSelection() !== "mic");
-  var sel = selectedFinalBlob();
-  if (!hasMix && !hasMic){
-    el("finalStatus").textContent = "まだ最終音源がありません。先に「ミックスを録る」で録音するか、デッキAで「マイクでテープを録る」でテープを取り込んでください。";
-  } else if (!sel){
-    el("finalStatus").textContent = finalSelection() === "mic"
-      ? "テープの取り込み音がまだありません。デッキAで「マイクでテープを録る」で取り込んでください。"
-      : "ミックス録音がまだありません。上の「ミックスを録る」で録音してください。";
-  } else if (finalLoadedKey !== sel.key){
-    el("finalStatus").textContent = "最終音源が選ばれました。読み込んでいます…";
+  if (!storedBlendBlob){
+    el("finalStatus").textContent = "まだ最終音源がありません。先に手順3で「重ねた音を録る」を押して、重ねた音を録ってください。";
+  } else {
+    el("finalStatus").textContent = "最終音源（重ねた音）が選ばれました。読み込んでいます…";
     loadFinalBuffer();
   }
   updateFallbackAudio();
 }
 function loadFinalBuffer(){
-  var sel = selectedFinalBlob();
-  if (!sel) return Promise.resolve(false);
+  if (!storedBlendBlob) return Promise.resolve(false);
   if (!ensureCtx()) return Promise.resolve(false);
-  var key = sel.key;
-  return sel.blob.arrayBuffer().then(function(ab){
+  var blob = storedBlendBlob;
+  return blob.arrayBuffer().then(function(ab){
     return ctx.decodeAudioData(ab);
   }).then(function(buf){
-    finalBuffer = buf; finalDuration = buf.duration; finalLoadedKey = key; workElapsed = 0;
+    if (storedBlendBlob !== blob) return false;
+    finalBuffer = buf; finalDuration = buf.duration; workElapsed = 0;
     el("finalStatus").innerHTML = "<strong>最終音源の準備ができました。</strong>長さは " + C.formatTime(finalDuration) + " です。";
     drawWorkFrame(0);
     return true;
   }).catch(function(){
-    el("finalStatus").textContent = "最終音源を読み込めませんでした。録り直してから試してください。";
+    el("finalStatus").textContent = "最終音源を読み込めませんでした。手順3で重ねた音を録り直してから試してください。";
     return false;
   });
 }
 function updateFallbackAudio(){
-  var sel = selectedFinalBlob();
   var a = el("finalAudioDownload");
-  if (sel && sel.blob){
+  if (storedBlendBlob){
     if (lastFinalAudioUrl) URL.revokeObjectURL(lastFinalAudioUrl);
-    lastFinalAudioUrl = URL.createObjectURL(sel.blob);
+    lastFinalAudioUrl = URL.createObjectURL(storedBlendBlob);
     a.href = lastFinalAudioUrl;
-    a.setAttribute("download", C.audioFileName(el("workTitle").value, sel.type));
+    a.setAttribute("download", C.audioFileName(el("workTitle").value, storedBlendType));
     a.classList.remove("hidden");
   }
 }
@@ -1147,16 +847,13 @@ function drawWorkFrame(elapsed){
   c.fillText("SIDE A", 1220, 62);
   c.textAlign = "left";
 
-  // Cassette body
   rrPath(c, 170, 120, 940, 440, 28);
   c.fillStyle = "#f3e5c3"; c.fill();
   c.lineWidth = 6; c.strokeStyle = "#6b543a"; c.stroke();
-  // Screws
   [[196, 146], [1084, 146], [196, 534], [1084, 534]].forEach(function(pt){
     c.beginPath(); c.arc(pt[0], pt[1], 9, 0, Math.PI * 2);
     c.fillStyle = "#8a7350"; c.fill();
   });
-  // Label band with the work title
   rrPath(c, 205, 150, 870, 104, 14);
   c.fillStyle = "#ffcf87"; c.fill();
   c.lineWidth = 3; c.strokeStyle = "#b3803a"; c.stroke();
@@ -1164,25 +861,20 @@ function drawWorkFrame(elapsed){
   c.font = "800 44px sans-serif";
   c.fillText(fitText(c, title, 820), 640, 202);
   c.font = "700 24px sans-serif"; c.fillStyle = "#6b543a";
-  c.fillText("TAPE MIX ・ テープ・ミキサーで制作", 640, 238);
-  // Window
+  c.fillText("エレキギター × カセットテープ ・ テープ・ミキサーで制作", 640, 238);
   rrPath(c, 300, 286, 680, 190, 16);
   c.fillStyle = "#241a10"; c.fill();
   c.lineWidth = 4; c.strokeStyle = "#6b543a"; c.stroke();
-  // Tape path along the bottom of the window
   c.strokeStyle = "#0d0906"; c.lineWidth = 7;
   c.beginPath(); c.moveTo(330, 452); c.lineTo(950, 452); c.stroke();
   drawReel(c, 465, 381, Math.max(34, radii[0] * 76), ang);
   drawReel(c, 815, 381, Math.max(34, radii[1] * 76), ang);
-  // Bottom trapezoid hint
   rrPath(c, 430, 492, 420, 52, 10);
   c.fillStyle = "#e6d3a3"; c.fill();
   c.lineWidth = 3; c.strokeStyle = "#b3803a"; c.stroke();
 
-  // Progress bar
   c.fillStyle = "#4a3823"; c.fillRect(170, 596, 940, 18);
   if (p > 0){ c.fillStyle = "#ffb347"; c.fillRect(170, 596, Math.round(940 * p), 18); }
-  // Elapsed / total
   c.fillStyle = "#fdf3dd"; c.textAlign = "left";
   c.font = "800 52px 'Courier New', monospace";
   c.fillText(C.formatTime(elapsed), 170, 676);
@@ -1191,7 +883,7 @@ function drawWorkFrame(elapsed){
   c.textAlign = "left";
   if (!dur){
     c.font = "400 25px sans-serif"; c.fillStyle = "#e8d5ae"; c.textAlign = "center";
-    c.fillText("最終音源を選ぶと、長さと進み具合がここに出ます", 640, 706);
+    c.fillText("最終音源ができると、長さと進み具合がここに出ます", 640, 706);
     c.textAlign = "left";
   }
 }
@@ -1219,7 +911,7 @@ el("previewBtn").addEventListener("click", function(){
     stopPreview();
     var src = ctx.createBufferSource();
     src.buffer = finalBuffer;
-    src.connect(masterGain);
+    src.connect(outGain);
     src.onended = function(){
       if (previewSource === src){ stopPreview(); workElapsed = 0; drawWorkFrame(0); }
     };
@@ -1283,7 +975,7 @@ el("makeVideoBtn").addEventListener("click", function(){
   var ready = finalBuffer ? Promise.resolve(true) : loadFinalBuffer();
   ready.then(function(okd){
     if (!okd || !finalBuffer){
-      el("videoStatus").textContent = "最終音源がまだありません。上の「最終音源を選ぶ」から用意してください。";
+      el("videoStatus").textContent = "最終音源がまだありません。先に手順3で「重ねた音を録る」を押して、重ねた音を録ってください。";
       return;
     }
     if (!videoSupported()){
@@ -1307,12 +999,12 @@ function startVideoRecording(){
   vidDest = ctx.createMediaStreamDestination();
   var src = ctx.createBufferSource();
   src.buffer = finalBuffer;
-  src.connect(masterGain);
+  src.connect(outGain);
   src.connect(vidDest);
-  var tracks = [];
-  canvasStream.getVideoTracks().forEach(function(t){ tracks.push(t); });
-  vidDest.stream.getAudioTracks().forEach(function(t){ tracks.push(t); });
-  var combined = new MediaStream(tracks);
+  var tracksArr = [];
+  canvasStream.getVideoTracks().forEach(function(t){ tracksArr.push(t); });
+  vidDest.stream.getAudioTracks().forEach(function(t){ tracksArr.push(t); });
+  var combined = new MediaStream(tracksArr);
   try { vidRecorder = new MediaRecorder(combined, { mimeType: vidMime }); }
   catch(e){
     try { vidRecorder = new MediaRecorder(combined); }
@@ -1379,7 +1071,7 @@ el("stopVideoBtn").addEventListener("click", function(){
 
 /* ----- YouTube text ----- */
 el("ytGenBtn").addEventListener("click", function(){
-  el("ytText").value = C.buildYouTubeText(el("workTitle").value, el("workTitleEn").value, loadIndex());
+  el("ytText").value = C.buildYouTubeText(el("workTitle").value, el("workTitleEn").value);
   el("ytStatus").textContent = "作りました。1行目がYouTubeのタイトルです。";
 });
 el("ytCopyBtn").addEventListener("click", function(){
@@ -1406,23 +1098,11 @@ el("ytCopyBtn").addEventListener("click", function(){
 el("workTitle").addEventListener("input", function(){
   if (!previewPlaying && !vidRecording) drawWorkFrame(0);
   updateFallbackAudio();
-});
-
-/* ----- Final source selection wiring ----- */
-document.querySelectorAll("input[name='finalSrc']").forEach(function(r){
-  r.addEventListener("change", function(){
-    if (!this.checked) return;
-    finalBuffer = null; finalLoadedKey = "";
-    refreshFinalUI();
-  });
-});
-el("micCaptureSelect").addEventListener("change", function(){
-  finalBuffer = null; finalLoadedKey = "";
-  refreshFinalUI();
+  var dl = el("blendDownload");
+  if (storedBlendBlob) dl.setAttribute("download", C.blendFileName(this.value, storedBlendType));
 });
 
 /* ----- Init ----- */
-rebuildCaptureSelect();
 refreshFinalUI();
 drawWorkFrame(0);
 if (!videoSupported()) showFallback();
