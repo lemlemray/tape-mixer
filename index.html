@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>テープ・ミキサー 試作v3</title>
+<title>テープ・ミキサー 試作v4</title>
 <style>
   :root{
     --bg:#17110b;
@@ -92,7 +92,7 @@
 </head>
 <body>
 <main>
-  <p><span class="version">テープ・ミキサー 試作v3</span></p>
+  <p><span class="version">テープ・ミキサー 試作v4</span></p>
   <h1>テープ・ミキサー</h1>
   <p class="rule">エレキギターを、実物のカセットテープとiPhoneで同時に録ります。あとでテープの音を取り込んで、iPhoneで録った音と重ねます。音の頭をそろえる作業は、アプリが自動でやります。</p>
   <p>やることは3つだけです。手順1 → 手順2 → 手順3の順に進んでください。最後に「作品にする」で、YouTubeに上げられる動画にできます。</p>
@@ -147,6 +147,23 @@
     <div class="stepname">手順3：重ね合わせる</div>
     <p>2つの音の「最初の音の立ち上がり（音が鳴りはじめる場所）」をアプリが見つけて、頭をそろえます。テープは速さが少しずれるので、鳴っている長さに合わせてテープ側の速さも自動で直します。</p>
     <p class="status" id="alignStatus">重ね合わせるには、手順1の「iPhoneのギター」と、手順2の「テープのギター」の両方が必要です。</p>
+    <p class="status" id="fineStatus">細かい頭合わせ：両方の音がそろうと、出だしのずれを細かく測って合わせます。</p>
+    <h3>出だしを耳で微調整する</h3>
+    <p>自動で合わせたあと、聞いてずれていると感じたら、テープの音を10ミリ秒ずつ前後に動かせます。</p>
+    <button type="button" id="nudgeEarlierBtn" class="secondary">少し前（10ミリ秒）</button>
+    <button type="button" id="nudgeLaterBtn" class="secondary">少し後（10ミリ秒）</button>
+    <p class="status" id="nudgeStatus">手で直した分：0ミリ秒（自動で合わせたままです）</p>
+    <h3>生活音を取り除く</h3>
+    <p>テープを取り込むときに、部屋の音（声やテレビなど）が入ってしまうことがあります。下のボタンを押すと、iPhoneで直接録った音を基準にして、ギターの演奏ではない音を下げます。テープのヒス（サーという音）も少し下げます。長い音は、はじめの6分までが対象で、残りは元のままになります。</p>
+    <button type="button" id="cleanBtn">生活音を取り除く</button>
+    <p class="status" id="cleanProgress"></p>
+    <p class="status" id="cleanStatus">まだ取り除いていません。</p>
+    <button type="button" id="tapeBeforeBtn" class="secondary">取り除く前（テープの音だけ聞く）</button>
+    <button type="button" id="tapeAfterBtn" class="secondary" disabled>取り除いた後（テープの音だけ聞く）</button>
+    <label class="toggleline">
+      <input type="checkbox" id="useCleaned" disabled>
+      取り除いた音を使う（重ね合わせに使うテープの音）
+    </label>
     <p>テープの揺れで2つの音がわずかにずれ続けるので、重ねると自然な厚みが出ます。それがこのアプリの音の個性です。調整は下のスライダー1本だけです。</p>
     <label class="lab" for="tapeAmount">テープの音の量 <span id="tapeAmountVal">半分ずつ</span></label>
     <input type="range" id="tapeAmount" class="big" min="0" max="100" step="1" value="50" aria-label="テープの音の量。左でiPhoneの音だけ、右でテープの音だけになります">
@@ -208,7 +225,7 @@
     <p>画面を消すと音や録音が止まることがあります。使っている間は画面をつけたままにしてください。</p>
   </div>
 
-  <p class="note">テープ・ミキサー 試作v3（実物のプレーヤーとiPhoneでの確認はこれからです）</p>
+  <p class="note">テープ・ミキサー 試作v4（実物のプレーヤーとiPhoneでの確認はこれからです）</p>
 </main>
 
 <script id="core-logic">
@@ -412,6 +429,381 @@ var TapeCore = (function(){
     lines.push("#カセットテープ #エレキギター #ローファイ #CassetteTape #ElectricGuitar");
     return lines.join("\n");
   }
+  /* ---------- FFT (radix-2, in place, no external libs) ---------- */
+  function fft(re, im, invert){
+    var n = re.length;
+    var i, j, bit;
+    for (i = 1, j = 0; i < n; i++){
+      bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j){
+        var tr = re[i]; re[i] = re[j]; re[j] = tr;
+        var ti = im[i]; im[i] = im[j]; im[j] = ti;
+      }
+    }
+    for (var len = 2; len <= n; len <<= 1){
+      var ang = (2 * Math.PI / len) * (invert ? 1 : -1);
+      var wr = Math.cos(ang), wi = Math.sin(ang);
+      var half = len >> 1;
+      for (var base = 0; base < n; base += len){
+        var cwr = 1, cwi = 0;
+        for (var k = 0; k < half; k++){
+          var ur = re[base + k], ui = im[base + k];
+          var xr = re[base + k + half], xi = im[base + k + half];
+          var vr = xr * cwr - xi * cwi;
+          var vi = xr * cwi + xi * cwr;
+          re[base + k] = ur + vr; im[base + k] = ui + vi;
+          re[base + k + half] = ur - vr; im[base + k + half] = ui - vi;
+          var nwr = cwr * wr - cwi * wi;
+          cwi = cwr * wi + cwi * wr; cwr = nwr;
+        }
+      }
+    }
+    if (invert){
+      for (i = 0; i < n; i++){ re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  /* ---------- Resampling helpers ---------- */
+  function sampleAt(data, sr, t){
+    if (!data || !data.length) return 0;
+    var pos = t * sr;
+    if (!(pos > 0)) return data[0];
+    if (pos >= data.length - 1) return data[data.length - 1];
+    var i = Math.floor(pos), f = pos - i;
+    return data[i] * (1 - f) + data[i + 1] * f;
+  }
+  function resampleTo(data, sr, targetSr, durSec){
+    var n = Math.max(1, Math.round(durSec * targetSr));
+    var out = new Float32Array(n);
+    for (var i = 0; i < n; i++) out[i] = sampleAt(data, sr, i / targetSr);
+    return out;
+  }
+  function decimateAvg(data, dec){
+    if (dec <= 1) return data;
+    var n = Math.floor(data.length / dec);
+    var out = new Float32Array(n);
+    for (var i = 0; i < n; i++){
+      var s = 0;
+      for (var j = 0; j < dec; j++) s += data[i * dec + j];
+      out[i] = s / dec;
+    }
+    return out;
+  }
+
+  /* ---------- Fine alignment by cross-correlation ---------- */
+  // The coarse onset alignment leaves a small residual offset. This searches
+  // +/-300 ms around it on a 2000 Hz timeline, using a stable window that
+  // starts 0.5 s after the direct onset (the tape's unstable first ~0.5 s is
+  // never the reference). lagSec > 0 means the tape sound is late.
+  var FINE_TARGET_SR = 2000, FINE_MAX_LAG_SEC = 0.3, FINE_SKIP_SEC = 0.5, FINE_WIN_SEC = 5;
+  function confidenceWord(c){
+    if (c >= 0.75) return "よく合いました";
+    if (c >= 0.45) return "だいたい合いました";
+    return "合いにくい録音です";
+  }
+  function envelopeArray(data, sr, smoothSec){
+    var n = data.length;
+    var out = new Float32Array(n);
+    if (!n) return out;
+    var w = Math.max(1, Math.round(sr * (smoothSec || 0.01)));
+    var cum = new Float64Array(n + 1);
+    for (var i = 0; i < n; i++) cum[i + 1] = cum[i] + Math.abs(data[i]);
+    var halfW = Math.floor(w / 2);
+    for (i = 0; i < n; i++){
+      var a = Math.max(0, i - halfW), b = Math.min(n, i + halfW + 1);
+      out[i] = (cum[b] - cum[a]) / (b - a);
+    }
+    return out;
+  }
+  function fineAlign(tapeData, tapeSr, directData, directSr, coarse){
+    var fail = { ok: false, lagSec: 0, lagMs: 0, totalMs: 0, confidence: 0, word: confidenceWord(0), skipSec: 0, winSec: 0 };
+    if (!coarse || !coarse.ok || !tapeData || !directData) return fail;
+    var skip = Math.min(FINE_SKIP_SEC, coarse.directLength * 0.4);
+    var winSec = Math.min(FINE_WIN_SEC, coarse.directLength - skip);
+    if (!(winSec >= 0.3)) return fail;
+    var envD = envelopeArray(directData, directSr, 0.01);
+    var envT = envelopeArray(tapeData, tapeSr, 0.01);
+    var TR = FINE_TARGET_SR;
+    var N = Math.floor(winSec * TR);
+    var M = Math.round(FINE_MAX_LAG_SEC * TR);
+    var D = new Float32Array(N);
+    var Tx = new Float32Array(N + 2 * M);
+    var i, tau;
+    for (i = 0; i < N; i++){
+      tau = i / TR;
+      D[i] = sampleAt(envD, directSr, coarse.directOnset + skip + tau);
+    }
+    for (i = 0; i < Tx.length; i++){
+      tau = -FINE_MAX_LAG_SEC + i / TR;
+      Tx[i] = sampleAt(envT, tapeSr, coarse.tapeOnset + coarse.rate * (skip + tau));
+    }
+    var md = 0, mt = 0;
+    for (i = 0; i < N; i++) md += D[i];
+    md /= N;
+    for (i = 0; i < Tx.length; i++) mt += Tx[i];
+    mt /= Tx.length;
+    var ps = new Float64Array(Tx.length + 1);
+    for (i = 0; i < Tx.length; i++){
+      var v = Tx[i] - mt; Tx[i] = v; ps[i + 1] = ps[i] + v * v;
+    }
+    var dEnergy = 0;
+    for (i = 0; i < N; i++){ D[i] -= md; dEnergy += D[i] * D[i]; }
+    if (!(dEnergy > 1e-12)) return fail;
+    var corrs = new Float32Array(2 * M + 1);
+    var bestL = 0, bestCorr = -2;
+    for (var L = -M; L <= M; L++){
+      var off = M + L;
+      var tEnergy = ps[off + N] - ps[off];
+      if (!(tEnergy > 1e-12)){ corrs[L + M] = -2; continue; }
+      var num = 0;
+      for (i = 0; i < N; i++) num += D[i] * Tx[off + i];
+      var corr = num / Math.sqrt(dEnergy * tEnergy);
+      corrs[L + M] = corr;
+      if (corr > bestCorr){ bestCorr = corr; bestL = L; }
+    }
+    if (bestCorr <= -2) return fail;
+    // Parabolic interpolation around the peak for sub-sample precision.
+    var frac = 0;
+    if (bestL > -M && bestL < M){
+      var y0 = corrs[bestL + M - 1], y1 = corrs[bestL + M], y2 = corrs[bestL + M + 1];
+      var den = y0 - 2 * y1 + y2;
+      if (den < 0) frac = clamp(0.5 * (y0 - y2) / den, -1, 1);
+    }
+    var lagSec = (bestL + frac) / TR;
+    var conf = clamp(bestCorr, 0, 1);
+    return {
+      ok: true,
+      lagSec: lagSec,
+      lagMs: Math.round(lagSec * 1000),
+      totalMs: Math.round(((coarse.tapeOnset - coarse.directOnset) + lagSec) * 1000),
+      confidence: conf,
+      word: confidenceWord(conf),
+      skipSec: skip,
+      winSec: winSec
+    };
+  }
+  function fineText(fine){
+    if (!fine || !fine.ok) return "細かい頭合わせはできませんでした（録音が短いため）。大まかな頭合わせで重ねます。";
+    var ms = fine.totalMs;
+    var head;
+    if (Math.abs(ms) <= 2) head = "出だしは、ほぼそろっていました（ずれは " + ms + " ミリ秒）。";
+    else if (ms > 0) head = "テープの音が " + ms + " ミリ秒 遅れていたので、その分だけ早く始めます。";
+    else head = "テープの音が " + (-ms) + " ミリ秒 進んでいたので、その分だけ遅く始めます。";
+    return head + "確からしさ：" + fine.word + "。";
+  }
+
+  /* ---------- Reference-guided spectral gate (noise removal) ---------- */
+  // The direct (iPhone) track is the reference for what was played.
+  // A time/frequency bin of the tape track is kept when the reference has
+  // corresponding energy at the aligned time (+/-2 frames, +/-1 bin);
+  // bins with no counterpart (living sounds from the capture room) are
+  // lowered to a floor. Tape hiss is estimated from the quiet part before
+  // the onset and subtracted gently in the same pass.
+  var CLEAN_WIN = 2048, CLEAN_HOP = 512, CLEAN_FLOOR = 0.12, CLEAN_MAX_SEC = 360;
+  function hannWindow(n){
+    var w = new Float32Array(n);
+    for (var i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+    return w;
+  }
+  function extractFrame(data, start, winArr, re, im){
+    var n = winArr.length;
+    for (var i = 0; i < n; i++){
+      var idx = start + i;
+      var v = (idx >= 0 && idx < data.length) ? data[idx] : 0;
+      re[i] = v * winArr[i]; im[i] = 0;
+    }
+  }
+  function frameMagnitudes(data, start, winArr, re, im){
+    extractFrame(data, start, winArr, re, im);
+    fft(re, im, false);
+    var half = winArr.length >> 1;
+    var mag = new Float32Array(half + 1);
+    for (var b = 0; b <= half; b++) mag[b] = Math.sqrt(re[b] * re[b] + im[b] * im[b]);
+    return mag;
+  }
+  async function spectralClean(tapeData, refData, opts){
+    opts = opts || {};
+    var sr = opts.sampleRate || 44100;
+    var refSr = opts.refSampleRate || sr;
+    var tapeOnset = opts.tapeOnset || 0;
+    var directOnset = opts.directOnset || 0;
+    var directLength = opts.directLength || 0;
+    var rate = opts.rate || 1;
+    var shiftSec = opts.shiftSec || 0;
+    var floor = (typeof opts.floor === "number") ? opts.floor : CLEAN_FLOOR;
+    var onProgress = (typeof opts.onProgress === "function") ? opts.onProgress : null;
+    var dec = sr >= 32000 ? 2 : 1;
+    var srw = sr / dec;
+    var tData = decimateAvg(tapeData, dec);
+    var rData = refData;
+    if (refSr !== sr) rData = resampleTo(refData, refSr, sr, refData.length / refSr);
+    rData = decimateAvg(rData, dec);
+    if (!directLength){
+      var ra = analyzeTrack(rData, srw);
+      if (ra.onset >= 0){ directOnset = ra.onset; directLength = ra.length; }
+    }
+    var maxSamples = Math.floor(CLEAN_MAX_SEC * srw);
+    var truncated = tData.length > maxSamples;
+    var procLen = truncated ? maxSamples : tData.length;
+    var win = CLEAN_WIN, hop = CLEAN_HOP, half = win >> 1;
+    var winArr = hannWindow(win);
+    var nFrames = Math.max(1, Math.floor(procLen / hop) + 1);
+    var re = new Float32Array(win), im = new Float32Array(win);
+    var re2 = new Float32Array(win), im2 = new Float32Array(win);
+    var f, b, i;
+
+    // Gain ratio k: how loud the tape track is next to the reference.
+    function rms(data, a, b2){
+      if (b2 <= a) return 0;
+      var s = 0;
+      for (var j = a; j < b2; j++) s += data[j] * data[j];
+      return Math.sqrt(s / (b2 - a));
+    }
+    var dS = Math.max(0, Math.floor(directOnset * srw));
+    var dE = Math.min(rData.length, Math.floor((directOnset + directLength) * srw));
+    var tS = Math.max(0, Math.floor(tapeOnset * srw));
+    var tE = Math.min(tData.length, Math.floor((tapeOnset + rate * directLength) * srw));
+    var rd = rms(rData, dS, dE), rt = rms(tData, tS, tE);
+    var k = (rd > 1e-9 && rt > 1e-9) ? clamp(rt / rd, 0.05, 20) : 1;
+
+    // Noise floor per bin from the quiet part before the tape onset.
+    var noiseMag = new Float32Array(half + 1);
+    var noiseCount = 0;
+    for (f = 0; f < nFrames; f++){
+      var centerSec = (f * hop + half) / srw;
+      if (centerSec >= tapeOnset) break;
+      var m0 = frameMagnitudes(tData, f * hop, winArr, re, im);
+      for (b = 0; b <= half; b++) noiseMag[b] += m0[b];
+      noiseCount++;
+    }
+    if (noiseCount >= 3){
+      for (b = 0; b <= half; b++) noiseMag[b] /= noiseCount;
+    } else {
+      // Fall back to the quietest 10% of frames.
+      var energies = new Float64Array(nFrames);
+      for (f = 0; f < nFrames; f++){
+        var e = 0, st = f * hop;
+        for (i = 0; i < win; i += 16){
+          var idx = st + i;
+          var v = idx < tData.length ? tData[idx] : 0;
+          e += v * v;
+        }
+        energies[f] = e;
+      }
+      var sorted = Array.prototype.slice.call(energies).sort(function(a, b2){ return a - b2; });
+      var thrE = sorted[Math.max(0, Math.floor(nFrames * 0.1) - 1)] || 0;
+      noiseMag = new Float32Array(half + 1);
+      noiseCount = 0;
+      for (f = 0; f < nFrames; f++){
+        if (energies[f] > thrE) continue;
+        var m1 = frameMagnitudes(tData, f * hop, winArr, re, im);
+        for (b = 0; b <= half; b++) noiseMag[b] += m1[b];
+        noiseCount++;
+        if (noiseCount >= 40) break;
+      }
+      if (noiseCount >= 1) for (b = 0; b <= half; b++) noiseMag[b] /= noiseCount;
+    }
+
+    // Reference magnitudes, computed on demand and cached (frames are sequential).
+    var refCache = new Map();
+    function refMagAt(frameIdx){
+      if (frameIdx < 0) frameIdx = 0;
+      var got = refCache.get(frameIdx);
+      if (got) return got;
+      var mag = frameMagnitudes(rData, frameIdx * hop, winArr, re2, im2);
+      refCache.set(frameIdx, mag);
+      if (refCache.size > 24){
+        refCache.delete(refCache.keys().next().value);
+      }
+      return mag;
+    }
+
+    var out = new Float32Array(procLen + win);
+    var env = new Float32Array(procLen + win);
+    var prevMask = null;
+    var magArr = new Float32Array(half + 1);
+    var maskRaw = new Float32Array(half + 1);
+    var maskW = new Float32Array(half + 1);
+    var maskS = new Float32Array(half + 1);
+    for (f = 0; f < nFrames; f++){
+      var start = f * hop;
+      extractFrame(tData, start, winArr, re, im);
+      fft(re, im, false);
+      var centerSec2 = (start + half) / srw;
+      var refCenterSec = directOnset + (centerSec2 - tapeOnset) / rate - shiftSec;
+      var refFrame = Math.round((refCenterSec * srw - half) / hop);
+      var refMags = [refMagAt(refFrame - 2), refMagAt(refFrame - 1), refMagAt(refFrame), refMagAt(refFrame + 1), refMagAt(refFrame + 2)];
+      for (b = 0; b <= half; b++){
+        var tMag = Math.sqrt(re[b] * re[b] + im[b] * im[b]);
+        var mag1 = tMag - noiseMag[b];
+        if (mag1 < 0) mag1 = 0;
+        magArr[b] = mag1;
+        var rMag = 0;
+        for (var df = 0; df < 5; df++){
+          var rm = refMags[df];
+          for (var db = -1; db <= 1; db++){
+            var bb = b + db;
+            if (bb < 0 || bb > half) continue;
+            if (rm[bb] > rMag) rMag = rm[bb];
+          }
+        }
+        var mk = mag1 > 1e-12 ? (rMag * k) / mag1 : floor;
+        maskRaw[b] = mk < floor ? floor : (mk > 1 ? 1 : mk);
+      }
+      // Widen the mask a little in frequency so wow-shifted partials survive.
+      for (b = 0; b <= half; b++){
+        var w = maskRaw[b];
+        if (b > 0 && maskRaw[b - 1] * 0.6 > w) w = maskRaw[b - 1] * 0.6;
+        if (b < half && maskRaw[b + 1] * 0.6 > w) w = maskRaw[b + 1] * 0.6;
+        maskW[b] = w;
+      }
+      // Smooth in time: fast attack, slower release.
+      for (b = 0; b <= half; b++){
+        var s = maskW[b];
+        if (prevMask) s = s >= prevMask[b] ? s : (0.5 * prevMask[b] + 0.5 * s);
+        maskS[b] = s;
+      }
+      prevMask = maskS.slice();
+      // Apply, keeping the tape phase.
+      for (b = 0; b <= half; b++){
+        var om = magArr[b] * maskS[b];
+        var ph = Math.atan2(im[b], re[b]);
+        var cr = Math.cos(ph) * om, ci = Math.sin(ph) * om;
+        re[b] = cr; im[b] = ci;
+        if (b > 0 && b < half){ re[win - b] = cr; im[win - b] = -ci; }
+      }
+      fft(re, im, true);
+      for (i = 0; i < win; i++){
+        var oi = start + i;
+        out[oi] += re[i] * winArr[i];
+        env[oi] += winArr[i] * winArr[i];
+      }
+      if (f % 16 === 15){
+        if (onProgress) onProgress(f / nFrames);
+        await new Promise(function(res){ setTimeout(res, 0); });
+      }
+    }
+    var result = new Float32Array(procLen);
+    for (i = 0; i < procLen; i++) result[i] = env[i] > 1e-8 ? out[i] / env[i] : 0;
+    if (onProgress) onProgress(1);
+    var full;
+    if (dec > 1){
+      var up = resampleTo(result, srw, sr, procLen / srw);
+      full = new Float32Array(tapeData.length);
+      full.set(up.subarray(0, Math.min(up.length, full.length)));
+      for (i = up.length; i < full.length; i++) full[i] = tapeData[i];
+    } else if (truncated){
+      full = new Float32Array(tapeData.length);
+      full.set(result);
+      for (i = procLen; i < full.length; i++) full[i] = tapeData[i];
+    } else {
+      full = result;
+    }
+    return { data: full, truncated: truncated, processedSec: procLen / srw, gainRatio: k };
+  }
+
   return {
     clamp: clamp,
     formatTime: formatTime,
@@ -434,7 +826,14 @@ var TapeCore = (function(){
     pickVideoMime: pickVideoMime,
     tapeRadii: tapeRadii,
     reelAngle: reelAngle,
-    buildYouTubeText: buildYouTubeText
+    buildYouTubeText: buildYouTubeText,
+    fft: fft,
+    sampleAt: sampleAt,
+    resampleTo: resampleTo,
+    fineAlign: fineAlign,
+    confidenceWord: confidenceWord,
+    fineText: fineText,
+    spectralClean: spectralClean
   };
 })();
 if (typeof module !== "undefined" && module.exports){ module.exports = TapeCore; }
@@ -487,6 +886,8 @@ function setTrack(which, blob, type){
   t.blob = blob; t.type = type || (blob && blob.type) || "";
   t.buffer = null; t.decodeFailed = false;
   alignment = null;
+  fineInfo = null; userNudgeMs = 0; cleanedTapeBuffer = null;
+  stopTapeSolo(); resetCleanUI(); updateNudgeStatus();
   if (t.url) URL.revokeObjectURL(t.url);
   t.url = URL.createObjectURL(blob);
   var n = (which === "direct") ? "1" : "2";
@@ -517,6 +918,8 @@ function bufferMono(buf){
 }
 function refreshAlign(){
   var st = el("alignStatus");
+  fineInfo = null;
+  el("fineStatus").textContent = "細かい頭合わせ：両方の音がそろうと、出だしのずれを細かく測って合わせます。";
   var d = tracks.direct, t = tracks.tape;
   if (!d.blob){
     alignment = null;
@@ -546,6 +949,14 @@ function refreshAlign(){
   alignment = res;
   st.innerHTML = "<strong>頭をそろえました。</strong>" + C.driftText(res.rate) +
     "（iPhoneのギターは " + C.formatTime(res.directLength) + "、テープのギターは " + C.formatTime(res.tapeLength) + " 鳴っています）";
+  var fine = C.fineAlign(bufferMono(t.buffer), t.buffer.sampleRate, bufferMono(d.buffer), d.buffer.sampleRate, res);
+  if (fine && fine.ok){
+    fineInfo = fine;
+    el("fineStatus").innerHTML = "<strong>細かい頭合わせをしました。</strong>" + C.fineText(fine);
+  } else {
+    el("fineStatus").textContent = "細かい頭合わせはできませんでした（録音が短いため）。大まかな頭合わせで重ねます。";
+  }
+  updateNudgeStatus();
 }
 
 /* ---------- Mic recording (steps 1 and 2) ---------- */
@@ -638,6 +1049,7 @@ function stopBlend(){
   if (blend.directSrc){ try { blend.directSrc.onended = null; blend.directSrc.stop(); } catch(e){} try { blend.directSrc.disconnect(); } catch(e){} blend.directSrc = null; }
   if (blend.tapeSrc){ try { blend.tapeSrc.stop(); } catch(e){} try { blend.tapeSrc.disconnect(); } catch(e){} blend.tapeSrc = null; }
   blend.playing = false;
+  stopTapeSolo();
   el("blendPlayBtn").textContent = "重ねた音を聞く";
   if (blend.recording && blend.recorder && blend.recorder.state === "recording"){
     blend.recorder.stop();
@@ -661,7 +1073,7 @@ function startBlend(record){
   dSrc.buffer = tracks.direct.buffer;
   dSrc.connect(dGain);
   var tSrc = ctx.createBufferSource();
-  tSrc.buffer = tracks.tape.buffer;
+  tSrc.buffer = currentTapeBuffer() || tracks.tape.buffer;
   tSrc.playbackRate.value = alignment.rate;
   tSrc.connect(tGain);
   blend.directSrc = dSrc; blend.tapeSrc = tSrc;
@@ -702,8 +1114,12 @@ function startBlend(record){
     try { blend.recorder.start(); } catch(e){}
   }
   var startAt = ctx.currentTime + 0.05;
+  var adv = effectiveAdvanceSec();
+  var tapeOffset = alignment.tapeOnset + adv * alignment.rate;
+  var tapeWhen = startAt;
+  if (tapeOffset < 0){ tapeWhen = startAt + (-tapeOffset) / alignment.rate; tapeOffset = 0; }
   dSrc.start(startAt, alignment.directOnset);
-  tSrc.start(startAt, alignment.tapeOnset);
+  tSrc.start(tapeWhen, tapeOffset);
 }
 var lastBlendUrl = null;
 function showBlendRecording(blob, type){
@@ -726,6 +1142,153 @@ el("blendRecBtn").addEventListener("click", function(){
   if (blend.recording){ stopBlend(); return; }
   startBlend(true);
 });
+
+/* ---------- v4: fine alignment, nudge, noise removal ---------- */
+var fineInfo = null;
+var userNudgeMs = 0;
+var cleanedTapeBuffer = null;
+var tapeSolo = { src: null, which: null };
+var cleaningNow = false;
+
+// Seconds the tape playback is advanced (started early) on top of the
+// coarse onset alignment. Positive = tape starts earlier.
+function effectiveAdvanceSec(){
+  var adv = fineInfo ? fineInfo.lagSec : 0;
+  return adv - userNudgeMs / 1000;
+}
+function currentTapeBuffer(){
+  var uc = el("useCleaned");
+  if (uc && uc.checked && cleanedTapeBuffer) return cleanedTapeBuffer;
+  return tracks.tape.buffer;
+}
+function updateNudgeStatus(){
+  var s;
+  if (userNudgeMs === 0) s = "手で直した分：0ミリ秒（自動で合わせたままです）。";
+  else if (userNudgeMs > 0) s = "手で直した分：テープを " + userNudgeMs + " ミリ秒 後へずらしています。";
+  else s = "手で直した分：テープを " + (-userNudgeMs) + " ミリ秒 前へずらしています。";
+  var advMs = Math.round(effectiveAdvanceSec() * 1000);
+  if (advMs > 0) s += "テープは合計で " + advMs + " ミリ秒 早く始まります。";
+  else if (advMs < 0) s += "テープは合計で " + (-advMs) + " ミリ秒 遅く始まります。";
+  el("nudgeStatus").textContent = s;
+}
+el("nudgeEarlierBtn").addEventListener("click", function(){
+  userNudgeMs -= 10;
+  updateNudgeStatus();
+});
+el("nudgeLaterBtn").addEventListener("click", function(){
+  userNudgeMs += 10;
+  updateNudgeStatus();
+});
+function resetCleanUI(){
+  cleanedTapeBuffer = null;
+  var uc = el("useCleaned");
+  if (uc){ uc.checked = false; uc.disabled = true; }
+  var ab = el("tapeAfterBtn");
+  if (ab) ab.disabled = true;
+  var cp = el("cleanProgress");
+  if (cp) cp.textContent = "";
+  var cs = el("cleanStatus");
+  if (cs) cs.textContent = "まだ取り除いていません。";
+}
+function stopTapeSolo(){
+  if (tapeSolo.src){
+    try { tapeSolo.src.onended = null; tapeSolo.src.stop(); } catch(e){}
+    try { tapeSolo.src.disconnect(); } catch(e){}
+    tapeSolo.src = null;
+  }
+  tapeSolo.which = null;
+  var bb = el("tapeBeforeBtn");
+  if (bb) bb.textContent = "取り除く前（テープの音だけ聞く）";
+  var ab = el("tapeAfterBtn");
+  if (ab) ab.textContent = "取り除いた後（テープの音だけ聞く）";
+}
+function playTapeSolo(which){
+  if (tapeSolo.which === which){ stopTapeSolo(); return; }
+  var buf = (which === "after") ? cleanedTapeBuffer : (tracks.tape ? tracks.tape.buffer : null);
+  if (!buf){
+    el("cleanStatus").textContent = (which === "after")
+      ? "まだ取り除いた音がありません。先に「生活音を取り除く」を押してください。"
+      : "テープのギターがまだありません。手順2で取り込んでください。";
+    return;
+  }
+  if (!ensureCtx()) return;
+  stopBlend();
+  stopTapeSolo();
+  var src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(outGain);
+  var startAt = ctx.currentTime + 0.05;
+  if (alignment && alignment.ok){
+    src.playbackRate.value = alignment.rate;
+    var off = alignment.tapeOnset + effectiveAdvanceSec() * alignment.rate;
+    if (off < 0) off = 0;
+    src.start(startAt, off);
+  } else {
+    src.start(startAt);
+  }
+  tapeSolo.src = src;
+  tapeSolo.which = which;
+  el(which === "after" ? "tapeAfterBtn" : "tapeBeforeBtn").textContent = "止める";
+  src.onended = function(){
+    if (tapeSolo.src === src) stopTapeSolo();
+  };
+}
+el("tapeBeforeBtn").addEventListener("click", function(){ playTapeSolo("before"); });
+el("tapeAfterBtn").addEventListener("click", function(){ playTapeSolo("after"); });
+el("useCleaned").addEventListener("change", function(){
+  if (!cleanedTapeBuffer) return;
+  el("cleanStatus").textContent = this.checked
+    ? "重ね合わせには「取り除いた音」を使います。"
+    : "重ね合わせには「元のテープの音」を使います。";
+});
+el("cleanBtn").addEventListener("click", function(){
+  if (cleaningNow) return;
+  if (!tracks.direct.buffer || !tracks.tape.buffer || !alignment || !alignment.ok){
+    el("cleanStatus").textContent = "先に手順1と手順2の音をそろえてください。両方の音がそろうと、生活音を取り除けます。";
+    return;
+  }
+  if (!ensureCtx()) return;
+  stopBlend();
+  stopTapeSolo();
+  cleaningNow = true;
+  el("cleanBtn").disabled = true;
+  el("cleanProgress").textContent = "取り除いています… 0%";
+  el("cleanStatus").textContent = "";
+  var tapeMono = bufferMono(tracks.tape.buffer);
+  var refMono = bufferMono(tracks.direct.buffer);
+  var sr = tracks.tape.buffer.sampleRate;
+  C.spectralClean(tapeMono, refMono, {
+    sampleRate: sr,
+    refSampleRate: tracks.direct.buffer.sampleRate,
+    tapeOnset: alignment.tapeOnset,
+    directOnset: alignment.directOnset,
+    directLength: alignment.directLength,
+    rate: alignment.rate,
+    shiftSec: effectiveAdvanceSec(),
+    onProgress: function(fr){
+      el("cleanProgress").textContent = "取り除いています… " + Math.round(fr * 100) + "%";
+    }
+  }).then(function(res){
+    var buf = ctx.createBuffer(1, res.data.length, sr);
+    buf.getChannelData(0).set(res.data);
+    cleanedTapeBuffer = buf;
+    var uc = el("useCleaned");
+    uc.disabled = false;
+    uc.checked = true;
+    el("tapeAfterBtn").disabled = false;
+    el("cleanProgress").textContent = "";
+    el("cleanStatus").innerHTML = "<strong>取り除けました。</strong>" +
+      (res.truncated ? "音が長いので、はじめの6分までを取り除きました（残りは元のままです）。" : "") +
+      "「取り除く前」と「取り除いた後」を聞き比べて、使う方を選んでください。今は「取り除いた音」を使う設定です。";
+  }).catch(function(){
+    el("cleanProgress").textContent = "";
+    el("cleanStatus").textContent = "取り除けませんでした。もう一度試してください。";
+  }).then(function(){
+    cleaningNow = false;
+    el("cleanBtn").disabled = false;
+  });
+});
+updateNudgeStatus();
 
 /* ---------- Misc ---------- */
 el("reduceMotion").addEventListener("change", function(){
