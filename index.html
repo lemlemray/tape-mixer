@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>テープ・ミキサー 試作v4</title>
+<title>テープ・ミキサー 試作v4.1</title>
 <style>
   :root{
     --bg:#17110b;
@@ -92,7 +92,7 @@
 </head>
 <body>
 <main>
-  <p><span class="version">テープ・ミキサー 試作v4</span></p>
+  <p><span class="version">テープ・ミキサー 試作v4.1</span></p>
   <h1>テープ・ミキサー</h1>
   <p class="rule">エレキギターを、実物のカセットテープとiPhoneで同時に録ります。あとでテープの音を取り込んで、iPhoneで録った音と重ねます。音の頭をそろえる作業は、アプリが自動でやります。</p>
   <p>やることは3つだけです。手順1 → 手順2 → 手順3の順に進んでください。最後に「作品にする」で、YouTubeに上げられる動画にできます。</p>
@@ -119,7 +119,14 @@
     <audio id="track1Audio" controls class="hidden" aria-label="iPhoneで録ったギターの再生"></audio>
     <a id="dl1" class="download hidden" href="#" download="iphone-guitar">iPhoneのギターを保存する</a>
     <label class="lab" for="file1">かわりに、録ってある音ファイルを使う（試し用）</label>
-    <input type="file" id="file1" accept="audio/*">
+    <input type="file" id="file1" accept=".m4a,.m4b,.aac,.mp3,.mp4,.wav,.aif,.aiff,.caf,.opus,.webm,.ogg,.flac">
+    <p class="note">ボイスメモは、先にボイスメモのアプリで「ファイルに保存」したものが選べます。</p>
+    <div id="fallback1" class="hidden">
+      <p class="status" id="fallback1Text"></p>
+      <button type="button" id="fallback1Btn">再生して取り込む</button>
+      <button type="button" id="fallback1Stop" class="secondary" disabled>取り込みを止める</button>
+      <p class="status" id="fallback1Progress"></p>
+    </div>
   </section>
 
   <!-- 手順2 -->
@@ -139,7 +146,14 @@
     <audio id="track2Audio" controls class="hidden" aria-label="テープから取り込んだギターの再生"></audio>
     <a id="dl2" class="download hidden" href="#" download="tape-guitar">テープのギターを保存する</a>
     <label class="lab" for="file2">かわりに、録ってある音ファイルを使う（試し用）</label>
-    <input type="file" id="file2" accept="audio/*">
+    <input type="file" id="file2" accept=".m4a,.m4b,.aac,.mp3,.mp4,.wav,.aif,.aiff,.caf,.opus,.webm,.ogg,.flac">
+    <p class="note">ボイスメモは、先にボイスメモのアプリで「ファイルに保存」したものが選べます。</p>
+    <div id="fallback2" class="hidden">
+      <p class="status" id="fallback2Text"></p>
+      <button type="button" id="fallback2Btn">再生して取り込む</button>
+      <button type="button" id="fallback2Stop" class="secondary" disabled>取り込みを止める</button>
+      <p class="status" id="fallback2Progress"></p>
+    </div>
   </section>
 
   <!-- 手順3 -->
@@ -225,7 +239,7 @@
     <p>画面を消すと音や録音が止まることがあります。使っている間は画面をつけたままにしてください。</p>
   </div>
 
-  <p class="note">テープ・ミキサー 試作v4（実物のプレーヤーとiPhoneでの確認はこれからです）</p>
+  <p class="note">テープ・ミキサー 試作v4.1（実物のプレーヤーとiPhoneでの確認はこれからです）</p>
 </main>
 
 <script id="core-logic">
@@ -429,6 +443,40 @@ var TapeCore = (function(){
     lines.push("#カセットテープ #エレキギター #ローファイ #CassetteTape #ElectricGuitar");
     return lines.join("\n");
   }
+  /* ---------- Robust decoding (callback + promise, retry on copies) ---------- */
+  // decodeAudioData on older iOS Safari is unreliable in its promise form,
+  // so always pass success/error callbacks AND watch a returned promise.
+  // decodeFn(ab, onOk, onErr) may return a promise or nothing.
+  function decodeOnce(decodeFn, ab){
+    return new Promise(function(resolve, reject){
+      var settled = false;
+      function ok(buf){ if (!settled){ settled = true; resolve(buf); } }
+      function ng(err){ if (!settled){ settled = true; reject(err || new Error("decode failed")); } }
+      var ret;
+      try { ret = decodeFn(ab, ok, ng); } catch(e){ ng(e); return; }
+      if (ret && typeof ret.then === "function") ret.then(ok, ng);
+    });
+  }
+  // Try each decoder in order. decodeAudioData detaches the ArrayBuffer it
+  // is given, so every attempt receives a fresh copy (ab.slice(0)).
+  // decoders: array of functions (arrayBufferCopy) -> Promise<AudioBuffer>.
+  function attemptDecodes(ab, decoders){
+    if (!ab || !decoders || !decoders.length){
+      return Promise.reject(new Error("no decoders"));
+    }
+    function tryAt(i){
+      var copy;
+      try { copy = ab.slice(0); } catch(e){ copy = ab; }
+      return Promise.resolve()
+        .then(function(){ return decoders[i](copy); })
+        .catch(function(err){
+          if (i + 1 < decoders.length) return tryAt(i + 1);
+          throw err;
+        });
+    }
+    return tryAt(0);
+  }
+
   /* ---------- FFT (radix-2, in place, no external libs) ---------- */
   function fft(re, im, invert){
     var n = re.length;
@@ -827,6 +875,8 @@ var TapeCore = (function(){
     tapeRadii: tapeRadii,
     reelAngle: reelAngle,
     buildYouTubeText: buildYouTubeText,
+    decodeOnce: decodeOnce,
+    attemptDecodes: attemptDecodes,
     fft: fft,
     sampleAt: sampleAt,
     resampleTo: resampleTo,
@@ -871,46 +921,238 @@ function pickAudioMime(){
 
 /* ---------- Tracks ---------- */
 var tracks = {
-  direct: { blob: null, type: "", buffer: null, url: null, decodeFailed: false },
-  tape:   { blob: null, type: "", buffer: null, url: null, decodeFailed: false }
+  direct: { blob: null, type: "", buffer: null, url: null, decodeFailed: false, source: "", fileName: "" },
+  tape:   { blob: null, type: "", buffer: null, url: null, decodeFailed: false, source: "", fileName: "" }
 };
+function trackLabel(which){ return which === "direct" ? "iPhoneのギター" : "テープのギター"; }
+function trackNum(which){ return which === "direct" ? "1" : "2"; }
 var alignment = null;
 
+function decodeOnContext(context, ab){
+  return C.decodeOnce(function(buf, ok, ng){
+    return context.decodeAudioData(buf, ok, ng);
+  }, ab);
+}
 function decodeBlob(blob){
   if (!ensureCtx()) return Promise.reject(new Error("no ctx"));
-  return blob.arrayBuffer().then(function(ab){ return ctx.decodeAudioData(ab); });
+  var mainCtx = ctx;
+  return blob.arrayBuffer().then(function(ab){
+    return C.attemptDecodes(ab, [
+      function(copy){ return decodeOnContext(mainCtx, copy); },
+      function(copy){
+        var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OC) return Promise.reject(new Error("no offline context"));
+        var off = new OC(2, 44100, 44100);
+        return decodeOnContext(off, copy);
+      }
+    ]);
+  });
 }
-function setTrack(which, blob, type){
+function setTrack(which, blob, type, opts){
+  opts = opts || {};
   var t = tracks[which];
   stopBlend();
+  stopFallbackCapture(which);
+  hideFallback(which);
   t.blob = blob; t.type = type || (blob && blob.type) || "";
+  t.source = opts.source || "mic";
+  t.fileName = opts.fileName || "";
   t.buffer = null; t.decodeFailed = false;
   alignment = null;
   fineInfo = null; userNudgeMs = 0; cleanedTapeBuffer = null;
   stopTapeSolo(); resetCleanUI(); updateNudgeStatus();
   if (t.url) URL.revokeObjectURL(t.url);
   t.url = URL.createObjectURL(blob);
-  var n = (which === "direct") ? "1" : "2";
+  var n = trackNum(which);
   var audio = el("track" + n + "Audio");
   audio.src = t.url; audio.classList.remove("hidden");
   var dl = el("dl" + n);
   dl.href = t.url;
   dl.setAttribute("download", which === "direct" ? "iphone-guitar" : "tape-guitar");
   dl.classList.remove("hidden");
-  el("track" + n + "Status").textContent = (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：録れました。音を読み込んでいます…";
+  if (t.source === "file" && t.fileName){
+    el("track" + n + "Status").textContent = trackLabel(which) + "：ファイル「" + t.fileName + "」を読み込んでいます…";
+  } else {
+    el("track" + n + "Status").textContent = trackLabel(which) + "：録れました。音を読み込んでいます…";
+  }
   refreshAlign();
   decodeBlob(blob).then(function(buf){
     if (tracks[which].blob !== blob) return;
     tracks[which].buffer = buf;
-    el("track" + n + "Status").innerHTML = "<strong>" + (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：できました。</strong>長さは " + C.formatTime(buf.duration) + " です。下の再生ボタンで聞き返せます。";
+    el("track" + n + "Status").innerHTML = "<strong>" + trackLabel(which) + "：できました。</strong>長さは " + C.formatTime(buf.duration) + " です。下の再生ボタンで聞き返せます。";
     refreshAlign();
   }).catch(function(){
     if (tracks[which].blob !== blob) return;
     tracks[which].decodeFailed = true;
-    el("track" + n + "Status").textContent = (which === "direct" ? "iPhoneのギター" : "テープのギター") + "：録れましたが、音の形を読み込めませんでした。聞き返すことはできますが、重ね合わせはできません。録り直してみてください。";
+    if (t.source === "file"){
+      showFileFallback(which);
+    } else {
+      el("track" + n + "Status").textContent = trackLabel(which) + "：録れましたが、音の形を読み込めませんでした。聞き返すことはできますが、重ね合わせはできません。録り直してみてください。";
+    }
     refreshAlign();
   });
 }
+/* ---------- Playback-capture fallback for files that will not decode ---------- */
+var fallbackCap = { direct: null, tape: null };
+function fallbackEls(which){
+  var n = trackNum(which);
+  return {
+    box: el("fallback" + n), text: el("fallback" + n + "Text"),
+    btn: el("fallback" + n + "Btn"), stop: el("fallback" + n + "Stop"),
+    prog: el("fallback" + n + "Progress")
+  };
+}
+function hideFallback(which){
+  var f = fallbackEls(which);
+  if (f.box) f.box.classList.add("hidden");
+  if (f.prog) f.prog.textContent = "";
+  if (f.text) f.text.textContent = "";
+}
+function showFileFallback(which){
+  var t = tracks[which];
+  var f = fallbackEls(which);
+  var name = t.fileName || "選んだファイル";
+  el("track" + trackNum(which) + "Status").textContent = trackLabel(which) + "：ファイル「" + name + "」は、そのままでは音の形を読み込めませんでした。下の「再生して取り込む」で取り込めます。上の再生ボタンで聞き返すことはできます。";
+  if (f.text) f.text.textContent = "ファイルの音を再生して、その音をアプリで録り直すと取り込めます。音が出るので、音量に気をつけてください。";
+  if (f.prog) f.prog.textContent = "";
+  if (f.box) f.box.classList.remove("hidden");
+}
+function fallbackFail(which, what){
+  var t = tracks[which];
+  var f = fallbackEls(which);
+  var name = t.fileName || "選んだファイル";
+  var type = t.type || "種類不明";
+  var msg = "取り込めませんでした。" + what + "（ファイル名：「" + name + "」、種類：「" + type + "」）。この文を、そのままこいしに伝えてください。";
+  if (f.prog) f.prog.textContent = msg;
+  el("track" + trackNum(which) + "Status").textContent = trackLabel(which) + "：" + msg;
+}
+function stopFallbackCapture(which){
+  var s = fallbackCap[which];
+  if (s && s.finish) s.finish();
+}
+function startFallbackCapture(which){
+  var t = tracks[which];
+  if (!t.blob || !t.url) return;
+  if (fallbackCap[which]) return;
+  var f = fallbackEls(which);
+  if (!ensureCtx()){
+    fallbackFail(which, "音を出す準備ができませんでした。");
+    return;
+  }
+  if (typeof MediaRecorder === "undefined"){
+    fallbackFail(which, "この端末では録り直しの機能が使えませんでした。");
+    return;
+  }
+  stopBlend();
+  var origBlob = t.blob;
+  var audio = document.createElement("audio");
+  audio.src = t.url;
+  audio.preload = "auto";
+  var srcNode = null, dest = null, rec = null;
+  try { srcNode = ctx.createMediaElementSource(audio); }
+  catch(e){ fallbackFail(which, "再生の準備ができませんでした。"); return; }
+  try { dest = ctx.createMediaStreamDestination(); }
+  catch(e){
+    try { srcNode.disconnect(); } catch(e2){}
+    fallbackFail(which, "録り直しの準備ができませんでした。");
+    return;
+  }
+  srcNode.connect(ctx.destination);
+  srcNode.connect(dest);
+  try {
+    var mime = pickAudioMime();
+    rec = mime ? new MediaRecorder(dest.stream, { mimeType: mime }) : new MediaRecorder(dest.stream);
+  } catch(e){
+    try { srcNode.disconnect(); } catch(e2){}
+    fallbackFail(which, "録り直しをはじめられませんでした。");
+    return;
+  }
+  var chunks = [];
+  rec.ondataavailable = function(ev){ if (ev.data && ev.data.size) chunks.push(ev.data); };
+  var state = { audio: audio, recorder: rec, srcNode: srcNode, int: null, finishing: false, finish: null };
+  fallbackCap[which] = state;
+  function cleanup(){
+    if (state.int){ clearInterval(state.int); state.int = null; }
+    try { audio.pause(); } catch(e){}
+    try { srcNode.disconnect(); } catch(e){}
+    if (f.btn) f.btn.disabled = false;
+    if (f.stop) f.stop.disabled = true;
+  }
+  function finish(){
+    if (state.finishing) return;
+    state.finishing = true;
+    if (state.int){ clearInterval(state.int); state.int = null; }
+    try { audio.pause(); } catch(e){}
+    if (rec.state === "recording"){
+      try { rec.stop(); } catch(e){ cleanup(); fallbackCap[which] = null; }
+    } else {
+      cleanup();
+      fallbackCap[which] = null;
+    }
+  }
+  state.finish = finish;
+  rec.onstop = function(){
+    cleanup();
+    if (fallbackCap[which] === state) fallbackCap[which] = null;
+    if (state.failed) return;
+    if (tracks[which].blob !== origBlob) return;
+    var type = rec.mimeType || "audio/webm";
+    var blob = new Blob(chunks, { type: type });
+    if (f.prog) f.prog.textContent = "取り込んだ音を読み込んでいます…";
+    decodeBlob(blob).then(function(buf){
+      if (tracks[which].blob !== origBlob) return;
+      tracks[which].buffer = buf;
+      tracks[which].decodeFailed = false;
+      el("track" + trackNum(which) + "Status").innerHTML = "<strong>" + trackLabel(which) + "：「再生して取り込む」で取り込めました。</strong>長さは " + C.formatTime(buf.duration) + " です。重ね合わせできます。元のファイルは上の再生ボタンで聞き返せます。";
+      hideFallback(which);
+      refreshAlign();
+    }).catch(function(){
+      if (tracks[which].blob !== origBlob) return;
+      fallbackFail(which, "再生して録った音も読み込めませんでした。");
+    });
+  };
+  audio.onended = function(){ finish(); };
+  audio.onerror = function(){
+    state.failed = true;
+    finish();
+    fallbackFail(which, "ファイルの音を再生できませんでした。");
+  };
+  if (f.btn) f.btn.disabled = true;
+  if (f.stop) f.stop.disabled = false;
+  if (f.prog) f.prog.textContent = "取り込んでいます… 00:00";
+  state.int = setInterval(function(){
+    if (f.prog){
+      var cur = audio.currentTime || 0;
+      var dur = audio.duration || 0;
+      f.prog.textContent = "取り込んでいます… " + C.formatTime(cur) + (dur ? " / " + C.formatTime(dur) : "");
+    }
+  }, 250);
+  try { rec.start(); } catch(e){
+    cleanup();
+    fallbackCap[which] = null;
+    fallbackFail(which, "録り直しをはじめられませんでした。");
+    return;
+  }
+  var playRet;
+  try { playRet = audio.play(); } catch(e){ playRet = null; }
+  if (playRet && typeof playRet.catch === "function"){
+    playRet.catch(function(){
+      state.failed = true;
+      finish();
+      fallbackFail(which, "ファイルの音を再生できませんでした。");
+    });
+  }
+}
+(function(){
+  ["direct", "tape"].forEach(function(which){
+    var n = trackNum(which);
+    var b = el("fallback" + n + "Btn");
+    if (b) b.addEventListener("click", function(){ startFallbackCapture(which); });
+    var s = el("fallback" + n + "Stop");
+    if (s) s.addEventListener("click", function(){ stopFallbackCapture(which); });
+  });
+})();
+
 function bufferMono(buf){
   var chans = [];
   for (var i = 0; i < buf.numberOfChannels; i++) chans.push(buf.getChannelData(i));
@@ -933,7 +1175,7 @@ function refreshAlign(){
   }
   if (d.decodeFailed || t.decodeFailed){
     alignment = null;
-    st.textContent = "どちらかの音の形が読み込めなかったので、重ね合わせられません。録り直してみてください。";
+    st.textContent = "どちらかの音の形が読み込めなかったので、重ね合わせられません。マイクで録った音は録り直し、ファイルの音は、その音のところにある「再生して取り込む」を試してください。";
     return;
   }
   if (!d.buffer || !t.buffer){
@@ -996,7 +1238,7 @@ function makeMicRecorder(step){
         if (state.stream){ state.stream.getTracks().forEach(function(tr){ tr.stop(); }); state.stream = null; }
         var blob = new Blob(state.chunks, { type: state.recorder.mimeType || "audio/mp4" });
         status.innerHTML = "<strong>録れました。</strong>";
-        setTrack(which, blob, blob.type);
+        setTrack(which, blob, blob.type, { source: "mic" });
       };
       state.recorder.start();
       state.startAt = Date.now();
@@ -1023,8 +1265,8 @@ function setupFile(step){
   el("file" + step).addEventListener("change", function(){
     var file = this.files && this.files[0];
     if (!file) return;
-    el("rec" + step + "Status").textContent = "ファイル「" + file.name + "」を読み込みました。";
-    setTrack(which, file, file.type);
+    el("rec" + step + "Status").textContent = "ファイル「" + file.name + "」を読み込んでいます…";
+    setTrack(which, file, file.type, { source: "file", fileName: file.name });
   });
 }
 setupFile(1);
@@ -1325,9 +1567,7 @@ function loadFinalBuffer(){
   if (!storedBlendBlob) return Promise.resolve(false);
   if (!ensureCtx()) return Promise.resolve(false);
   var blob = storedBlendBlob;
-  return blob.arrayBuffer().then(function(ab){
-    return ctx.decodeAudioData(ab);
-  }).then(function(buf){
+  return decodeBlob(blob).then(function(buf){
     if (storedBlendBlob !== blob) return false;
     finalBuffer = buf; finalDuration = buf.duration; workElapsed = 0;
     el("finalStatus").innerHTML = "<strong>最終音源の準備ができました。</strong>長さは " + C.formatTime(finalDuration) + " です。";
